@@ -265,3 +265,5 @@ match_id,date,team,opponent,side,goals,conceded,possession,shots,sot,passes,pass
 5868141,2026-11-28,Rayo Vallecano,Real Betis,away,1,0,45,13,5,466,81,2,1,11,14,38,1.19
 5868147,2026-11-28,Málaga,Athletic Club,home,3,4,51,18,9,506,83,4,2,5,13,47,1.76
 5868147,2026-11-28,Athletic Club,Málaga,away,4,3,49,15,9,492,83,8,4,6,6,53,3.43
+5868144,2026-11-28,Elche,Atletico Madrid,home,2,3,52,10,6,639,89,3,2,6,16,49,1.07
+5868144,2026-11-28,Atletico Madrid,Elche,away,3,2,48,14,9,582,90,2,1,4,13,51,1.95
