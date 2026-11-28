@@ -267,3 +267,5 @@ match_id,date,team,opponent,side,goals,conceded,possession,shots,sot,passes,pass
 5868147,2026-11-28,Athletic Club,Málaga,away,4,3,49,15,9,492,83,8,4,6,6,53,3.43
 5868144,2026-11-28,Elche,Atletico Madrid,home,2,3,52,10,6,639,89,3,2,6,16,49,1.07
 5868144,2026-11-28,Atletico Madrid,Elche,away,3,2,48,14,9,582,90,2,1,4,13,51,1.95
+5868148,2026-11-28,Real Madrid,Deportivo Alavés,home,1,2,74,24,15,718,90,3,3,3,9,61,1.81
+5868148,2026-11-28,Deportivo Alavés,Real Madrid,away,2,1,26,8,5,257,68,2,0,14,11,39,1.34

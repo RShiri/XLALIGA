@@ -2,7 +2,7 @@
   "season": "2026-27",
   "competition": "LaLiga",
   "fotmob_league_id": "87",
-  "generated_utc": "2026-11-28T20:41:19.376294+00:00",
+  "generated_utc": "2026-11-28T23:11:17.832241+00:00",
   "matches": [
     {
       "fotmob_id": 5868011,
@@ -1889,10 +1889,10 @@
       "away": "Deportivo Alavés",
       "home_id": "8633",
       "away_id": "9866",
-      "home_score": null,
-      "away_score": null,
-      "status": "L",
-      "finished": false
+      "home_score": 1,
+      "away_score": 2,
+      "status": "F",
+      "finished": true
     },
     {
       "fotmob_id": 5868150,
