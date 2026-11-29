@@ -271,3 +271,5 @@ match_id,date,team,opponent,side,goals,conceded,possession,shots,sot,passes,pass
 5868148,2026-11-28,Deportivo Alavés,Real Madrid,away,2,1,26,8,5,257,68,2,0,14,11,39,1.34
 5868150,2026-11-29,Valencia,Osasuna,home,1,1,55,13,6,488,87,1,0,10,11,57,0.64
 5868150,2026-11-29,Osasuna,Valencia,away,1,1,45,13,11,404,82,1,0,6,16,43,0.97
+5868143,2026-11-29,Deportivo A Coruña,Barcelona,home,1,5,26,7,5,294,71,3,2,11,15,42,1.07
+5868143,2026-11-29,Barcelona,Deportivo A Coruña,away,5,1,74,23,16,801,93,7,3,4,8,58,3.29
