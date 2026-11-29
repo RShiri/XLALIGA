@@ -2,7 +2,7 @@
   "season": "2026-27",
   "competition": "LaLiga",
   "fotmob_league_id": "87",
-  "generated_utc": "2026-11-28T23:11:17.832241+00:00",
+  "generated_utc": "2026-11-29T16:11:18.565632+00:00",
   "matches": [
     {
       "fotmob_id": 5868011,
@@ -1903,10 +1903,10 @@
       "away": "Osasuna",
       "home_id": "10267",
       "away_id": "8371",
-      "home_score": null,
-      "away_score": null,
-      "status": "N",
-      "finished": false
+      "home_score": 1,
+      "away_score": 1,
+      "status": "F",
+      "finished": true
     },
     {
       "fotmob_id": 5868143,
@@ -1919,7 +1919,7 @@
       "away_id": "8634",
       "home_score": null,
       "away_score": null,
-      "status": "N",
+      "status": "L",
       "finished": false
     },
     {
