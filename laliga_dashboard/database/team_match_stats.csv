@@ -275,3 +275,5 @@ match_id,date,team,opponent,side,goals,conceded,possession,shots,sot,passes,pass
 5868143,2026-11-29,Barcelona,Deportivo A Coruña,away,5,1,74,23,16,801,93,7,3,4,8,58,3.29
 5868142,2026-11-29,Celta Vigo,Villarreal,home,1,2,59,11,7,658,89,1,1,1,14,42,0.98
 5868142,2026-11-29,Villarreal,Celta Vigo,away,2,1,41,5,3,454,84,2,0,5,15,58,1.35
+5868149,2026-11-29,Real Sociedad,Sevilla,home,2,4,69,20,13,780,89,2,1,4,7,57,1.5
+5868149,2026-11-29,Sevilla,Real Sociedad,away,4,2,31,9,8,352,74,4,1,11,14,43,1.58
