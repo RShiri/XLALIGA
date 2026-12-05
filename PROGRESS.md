@@ -24,6 +24,7 @@ the other, so when you add an entry here, consider adding it there too.
 
 <!-- progress:platform -->
 - **2026-12-05** — Weekly update (2026-27): schedule rc=0, backfill rc=0, pushed=True, took 53s
+- **2026-12-05** — Weekly update (2026-27): schedule rc=0, backfill rc=0, pushed=True, took 53s
 - **2026-12-05** — Weekly update (2026-27): schedule rc=0, backfill rc=0, pushed=True, took 54s
 - **2026-12-05** — Weekly update (2026-27): schedule rc=0, backfill rc=0, pushed=True, took 53s
 - **2026-12-05** — Weekly update (2026-27): schedule rc=0, backfill rc=0, pushed=True, took 53s
@@ -206,6 +207,7 @@ the other, so when you add an entry here, consider adding it there too.
 <!-- progress:scrapes -->
 | When | Season | Trigger | Target | Result | Took | Notes |
 |---|---|---|---|---|---|---|
+| 2026-12-05 20:12 | 2026-27 | backfill.py | 0 match(es) | ⚠️ no data | 2s | — |
 | 2026-12-05 19:57 | 2026-27 | backfill.py | 0 match(es) | ⚠️ no data | 2s | — |
 | 2026-12-05 18:42 | 2026-27 | backfill.py | 0 match(es) | ⚠️ no data | 2s | — |
 | 2026-12-05 18:12 | 2026-27 | backfill.py | 0 match(es) | ⚠️ no data | 1s | — |
