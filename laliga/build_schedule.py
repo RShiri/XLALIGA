@@ -200,6 +200,22 @@ def _round_of(m: dict) -> "int | None":
         return None
 
 
+_FINAL_REASONS = {"ft", "aet", "pen", "ap", "fulltime", "full-time", "after penalties"}
+
+
+def _is_finished(st: dict, m: dict) -> bool:
+    """FotMob has moved this flag before: accept status.finished, a top-level finished, or a
+    full-time reason code (status.reason.short / shortKey = "FT", "AET", "Pen")."""
+    if st.get("finished") or m.get("finished"):
+        return True
+    reason = st.get("reason") if isinstance(st.get("reason"), dict) else {}
+    for key in ("short", "shortKey", "long", "longKey"):
+        val = str(reason.get(key) or "").strip().lower().replace("_short", "")
+        if val in _FINAL_REASONS or val.endswith("fulltime"):
+            return True
+    return False
+
+
 def _match_from_json(m: dict) -> "dict | None":
     """One FotMob JSON match -> our schedule record, tolerant about where fields sit."""
     try:
@@ -217,7 +233,7 @@ def _match_from_json(m: dict) -> "dict | None":
         left, _, right = score.partition("-")
         home_score, away_score = left.strip(), right.strip()
 
-    finished = bool(st.get("finished") or m.get("finished"))
+    finished = _is_finished(st, m)
     cancelled = bool(st.get("cancelled"))
     status = "F" if finished else ("L" if st.get("started") and not cancelled else "N")
     kickoff = _iso_from_any(st.get("utcTime") or m.get("utcTime") or m.get("time") or "")
@@ -484,7 +500,7 @@ def _from_json(body: str) -> "list[dict] | None":
                 left, _, right = score.partition("-")
                 hs, as_ = left.strip(), right.strip()
             home, away = m.get("home") or {}, m.get("away") or {}
-            status = "F" if st.get("finished") else ("L" if st.get("started") else "N")
+            status = "F" if _is_finished(st, m) else ("L" if st.get("started") else "N")
             out.append(_record(mid, matchday, _iso_from_any(st.get("utcTime", "")),
                                home.get("name") or home.get("longName") or "",
                                away.get("name") or away.get("longName") or "",
@@ -791,6 +807,117 @@ def _summarise(matches: list[dict]) -> None:
             print(f"  ⚠ teams not on 38 games: {', '.join(sorted(off))}")
 
 
+# ── Results safety net ────────────────────────────────────────────────────────────────────
+# Late Nov 2026 FotMob stopped reporting new La Liga results to this script (Espanyol–Getafe on
+# 30 Nov and all of matchday 15 stayed "not started" for days) while every run still exited 0
+# and rewrote the old file, so nothing looked wrong. Two guards now:
+#   1. a match still unfinished this long after kickoff gets its score from ESPN's public
+#      scoreboard instead (score only; the FotMob id, matchday and kickoff stay as they were);
+#   2. anything still overdue after that is listed and the script exits OVERDUE_RC, so
+#      weekly_update.py logs "schedule rc=3" in PROGRESS.md instead of a silent rc=0.
+RESULT_MARGIN = timedelta(hours=3)
+OVERDUE_LOOKBACK = timedelta(days=21)
+OVERDUE_RC = 3
+ESPN_URL = ("https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/scoreboard"
+            "?dates={start}-{end}&limit=200")
+_NAME_NOISE = {"cf", "fc", "ud", "cd", "rcd", "sd", "rc", "ca", "sad", "club", "de", "la", "el",
+               "deportivo", "balompie"}
+
+
+def _name_tokens(name: str) -> set:
+    import unicodedata
+    plain = unicodedata.normalize("NFKD", name or "").encode("ascii", "ignore").decode().lower()
+    plain = "".join(ch if ch.isalnum() else " " for ch in plain)
+    toks = {t for t in plain.split() if len(t) > 1 and t not in _NAME_NOISE}
+    # "Athletic Bilbao" / "Athletic Club" and "Atlético" / "Atletico de Madrid" collapse anyway;
+    # keep "real" (see CLAUDE.md: stripping it scrambles the two Madrid clubs).
+    return toks or {plain.strip()}
+
+
+def _name_sim(a: str, b: str) -> float:
+    ta, tb = _name_tokens(a), _name_tokens(b)
+    return len(ta & tb) / len(ta | tb) if ta and tb else 0.0
+
+
+def overdue_matches(matches: "list[dict]", now: "datetime | None" = None) -> "list[dict]":
+    """Fixtures that kicked off more than RESULT_MARGIN ago (within OVERDUE_LOOKBACK) and
+    still have no result: the feed has not caught up, or the match was postponed."""
+    now = now or datetime.now(timezone.utc)
+    out = []
+    for m in matches:
+        if m.get("finished") or m.get("postponed") or not m.get("kickoff_utc"):
+            continue
+        try:
+            ko = datetime.fromisoformat(m["kickoff_utc"])
+        except ValueError:
+            continue
+        if ko.tzinfo is None:
+            ko = ko.replace(tzinfo=timezone.utc)
+        if now - OVERDUE_LOOKBACK <= ko <= now - RESULT_MARGIN:
+            out.append(m)
+    return out
+
+
+def fill_from_espn(matches: "list[dict]", verbose: bool = True) -> int:
+    """Give overdue fixtures their final score from ESPN's token-free scoreboard. Returns how
+    many were filled. Matching is by date (±1 day) plus BOTH club names, so one loose name
+    can't attach a result to the wrong fixture."""
+    due = overdue_matches(matches)
+    if not due:
+        return 0
+    days = [datetime.fromisoformat(m["kickoff_utc"]).date() for m in due]
+    url = ESPN_URL.format(start=f"{min(days) - timedelta(days=1):%Y%m%d}",
+                          end=f"{max(days) + timedelta(days=1):%Y%m%d}")
+    data = _fetch_json(url, retries=2)
+    events = (data.get("events") or []) if isinstance(data, dict) else []
+    if verbose:
+        print(f"\n{len(due)} fixture(s) past kick-off with no result from FotMob; "
+              f"asking ESPN ({len(events)} event(s) in that window) …")
+    filled = 0
+    for m in due:
+        ko = datetime.fromisoformat(m["kickoff_utc"]).date()
+        best, best_score = None, 0.0
+        for ev in events:
+            try:
+                comp = ev["competitions"][0]
+                ev_day = datetime.fromisoformat(ev["date"].replace("Z", "+00:00")).date()
+                sides = {c["homeAway"]: c for c in comp["competitors"]}
+                hn = sides["home"]["team"].get("displayName") or sides["home"]["team"].get("name")
+                an = sides["away"]["team"].get("displayName") or sides["away"]["team"].get("name")
+            except (KeyError, IndexError, TypeError, ValueError):
+                continue
+            if abs((ev_day - ko).days) > 1:
+                continue
+            sh, sa = _name_sim(m["home"], hn), _name_sim(m["away"], an)
+            if sh >= 0.5 and sa >= 0.5 and sh + sa > best_score:
+                best, best_score = (ev, sides), sh + sa
+        if not best:
+            if verbose:
+                print(f"  ? {m['home']} vs {m['away']} ({m['date']}): no ESPN match found")
+            continue
+        ev, sides = best
+        stype = ((ev.get("status") or {}).get("type") or {})
+        name = str(stype.get("name") or "").upper()
+        if "POSTPONED" in name or "CANCELED" in name or "CANCELLED" in name:
+            m["postponed"] = True
+            if verbose:
+                print(f"  ~ {m['home']} vs {m['away']}: ESPN lists it as {name.title()}")
+            continue
+        if not (stype.get("completed") or stype.get("state") == "post"):
+            if verbose:
+                print(f"  … {m['home']} vs {m['away']}: not final on ESPN yet ({stype.get('detail', name)})")
+            continue
+        try:
+            hs, as_ = int(sides["home"]["score"]), int(sides["away"]["score"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        m.update(home_score=hs, away_score=as_, status="F", finished=True, result_source="espn")
+        filled += 1
+        if verbose:
+            print(f"  ✓ {m['home']} {hs}-{as_} {m['away']}  (ESPN)")
+    return filled
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Build a La Liga season schedule from FotMob.")
     ap.add_argument("--season", default="2025-26", help="e.g. 2025-26 or 2026-27")
@@ -802,6 +929,8 @@ def main() -> None:
     ap.add_argument("--days-ahead", type=int, default=14,
                     help="how far past today to look for newly-listed fixtures (default 14)")
     ap.add_argument("--out", help="output path (default schedules/SCHEDULE_<season>.json)")
+    ap.add_argument("--no-espn", action="store_true",
+                    help="don't ask ESPN for the scores of matches FotMob hasn't finished")
     ap.add_argument("--debug-day", metavar="YYYY-MM-DD",
                     help="dump what the feed returns for one date, and every league in it, "
                          "then exit (use when a sweep finds nothing)")
@@ -840,6 +969,11 @@ def main() -> None:
     found = build_schedule(args.season, args.start, args.end, existing=existing,
                            full=args.full, days_ahead=args.days_ahead)
     matches = merge_matches(existing, found)
+    if not found:
+        print("\n⚠ FotMob returned no fixtures at all this run — the file below is the old one "
+              "plus whatever ESPN can fill in.")
+    if not args.start and not args.end and not args.no_espn:
+        fill_from_espn(matches)
     added = len(matches) - len(existing)
     newly_finished = (sum(1 for m in matches if m.get("finished"))
                       - sum(1 for m in existing if m.get("finished")))
@@ -856,6 +990,17 @@ def main() -> None:
     out.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\nWrote {len(matches)} matches → {out}"
           f"  (+{added} new fixture(s), +{newly_finished} new result(s) this run)")
+
+    late = overdue_matches(matches)
+    if late:
+        print(f"\n✗ {len(late)} match(es) kicked off over {int(RESULT_MARGIN.total_seconds() // 3600)}h "
+              f"ago and still have no result (FotMob {'returned nothing' if not found else 'has not updated them'}, "
+              f"ESPN couldn't fill them):")
+        for m in late:
+            print(f"    {m['fotmob_id']}  MD{m.get('matchday')}  {m.get('kickoff_utc', '')[:16]}  "
+                  f"{m['home']} vs {m['away']}")
+        print("  Check the feed with --probe-endpoints YYYY-MM-DD.")
+        sys.exit(OVERDUE_RC)
 
 
 if __name__ == "__main__":
