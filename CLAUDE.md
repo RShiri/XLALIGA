@@ -167,6 +167,14 @@ XEPL keeps the same journal — a lesson in one repo usually applies to the othe
   excluded. Stored per match as `m.box = [home, away]`; `app.js renderBoxTable` averages made/allowed per
   team. WhoScored has no carry events, so dribble-free carries into the box aren't counted — the
   numbers run below Opta's "box entries". Needs `build_match_details.py` before `build_data.py`.
+- **Game state (Team Lab "Game state")** — `build_data._goal_timeline` stores `m.gt = {len, g:[[min, 0 home|1 away]]}`
+  from `matches_detail/<id>.js` goals (only when they add up to the final score); `app.js gameStateRows` turns it
+  into % of time leading / level / trailing, scored-first %, points won from behind and points dropped from ahead.
+  WhoScored minutes run through stoppage (45+2 = 47), so the clock is approximate around half-time.
+- **Results safety net in `build_schedule.py`** — a fixture still unfinished 3h after kickoff gets its score from
+  ESPN's scoreboard (`fill_from_espn`, matched on date + BOTH club names, `result_source: "espn"`); anything still
+  overdue makes the script exit **3**, so PROGRESS.md shows `schedule rc=3` instead of a silent rc=0 (FotMob went
+  quiet from 30 Nov 2026 for days without anyone noticing). `--no-espn` turns the fallback off.
 - **Distance covered (Team Lab "avg km per game") is FotMob's team stat, not the scrape** — it's
   tracking data, so no WhoScored/Opta event ever carries it. `laliga/fetch_team_stats.py --season <s>`
   finds the "distance" entry among the team stats in FotMob's league payload (falls back to guessed

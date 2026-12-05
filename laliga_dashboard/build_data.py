@@ -181,6 +181,36 @@ def _box_entries(fotmob_id):
     return [out["home"], out["away"]]
 
 
+def _goal_timeline(fotmob_id, hs, as_):
+    """{"len": match length in minutes, "g": [[minute, 0=home|1=away], ...]} for one match, or None.
+
+    Read from matches_detail/<id>.js (goals already credited to the side that benefits, so own
+    goals count for the right team). app.js turns it into minutes leading / level / trailing and
+    points won from losing positions. Kept only when the goals add up to the final score, so a
+    half-scraped match can't skew the game-state table. WhoScored minutes run on through stoppage
+    time (45+2 = 47), so the clock is approximate around half-time, which is fine for totals."""
+    if hs is None or as_ is None:
+        return None
+    path = os.path.join(DETAIL_DIR, f"{fotmob_id}.js")
+    if not os.path.exists(path):
+        return None
+    try:
+        raw = open(path, encoding="utf-8").read()
+        d = json.loads(raw[raw.index("{"):raw.rstrip().rstrip(";").rindex("}") + 1])
+    except Exception:
+        return None
+    goals = [g for g in (d.get("goals") or []) if g.get("team") in ("home", "away")]
+    if (sum(g["team"] == "home" for g in goals), sum(g["team"] == "away" for g in goals)) != (hs, as_):
+        return None
+    length = max(90, int(d.get("maxMin") or 90))
+    out, last = [], 0
+    for g in goals:                                   # list order is match order
+        t = min(length, max(last, int(g.get("min") or 0)))
+        out.append([t, 0 if g["team"] == "home" else 1])
+        last = t
+    return {"len": length, "g": out}
+
+
 def _load_rich(season, fotmob_id):
     """Return the rich scraped match JSON for a fixture, or None."""
     for cand in (os.path.join(MATCH_DIR, season, f"{fotmob_id}.json"),
@@ -281,6 +311,7 @@ def build_matches(season, schedule):
             "sources": sources,
             "ppda_home": ppda_home, "ppda_away": ppda_away,
             "box": _box_entries(fid) if (played and has_events) else None,
+            "gt": _goal_timeline(fid, hs, as_) if played else None,
         })
     return matches, crests
 
