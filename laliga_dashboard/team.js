@@ -140,20 +140,39 @@
     var T = TP.teams[team], xi = T.xi || [];
     if (!xi.length) { document.getElementById("tpXI").innerHTML = '<div class="empty"><b>' + bi("No line-ups yet", "עדיין אין הרכבים") + "</b></div>"; return; }
     var W = 68, H = 105, lines = {};
-    xi.forEach(function (p) { (lines[lineOf(p.pos)] = lines[lineOf(p.pos)] || []).push(p); });
+    function role(p) { return p.role || p.pos; }
+    xi.forEach(function (p) { (lines[lineOf(role(p))] = lines[lineOf(role(p))] || []).push(p); });
     var hasDM = !!lines.DM, g = "";
     Object.keys(lines).forEach(function (ln) {
-      var arr = lines[ln].sort(function (a, b) { return sideRank(a.pos) - sideRank(b.pos); });
+      var arr = lines[ln];
       var yy = LINE_Y[ln] + (ln === "M" && !hasDM ? -5 : 0);
+      // across: the player's real average width (y 100 = the club's left = screen left),
+      // falling back to the code's side; then pushed apart so names never collide
+      var xs = arr.map(function (p) {
+        return p.ap ? 7 + (W - 14) * (100 - p.ap[1]) / 100 : W / 2 + (sideRank(role(p)) - 1) * 22;
+      });
+      var order = arr.map(function (_, i) { return i; }).sort(function (a, b) { return xs[a] - xs[b]; });
+      var gap = arr.length >= 5 ? 13 : arr.length === 4 ? 15 : 18;
+      for (var k = 1; k < order.length; k++) xs[order[k]] = Math.max(xs[order[k]], xs[order[k - 1]] + gap);
+      var over = xs[order[order.length - 1]] - (W - 7);
+      if (over > 0) order.forEach(function (i) { xs[i] -= over; });
+      for (k = order.length - 2; k >= 0; k--) xs[order[k]] = Math.min(xs[order[k]], xs[order[k + 1]] - gap);
+      var under = 7 - xs[order[0]];
+      if (under > 0) order.forEach(function (i) { xs[i] += under; });
+      // the back line also shows depth: a full-back who lives in midfield sits higher
+      var dmean = 0, nd = 0;
+      if (ln === "D") arr.forEach(function (p) { if (p.ap) { dmean += p.ap[0]; nd++; } });
+      dmean = nd ? dmean / nd : 0;
       arr.forEach(function (p, i) {
-        // spread each line across the pitch (6..62) so four or five names don't collide
-        var x = arr.length === 1 ? W / 2 : 7 + (W - 14) * i / (arr.length - 1), y = H - yy * H / 100;
-        if (arr.length === 2) x = W / 2 + (i ? 1 : -1) * 13;
-        if (arr.length === 3) x = W / 2 + (i - 1) * 20;
-        var last = p.name.split(" ").slice(-1)[0];
-        var info = esc(p.name) + " · " + esc(p.pos) + " · " + p.slot + "/" + T.formations[0][1];
-        g += '<g class="tp-pl" data-tip="' + info + '"><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4.2"/>' +
-          '<text x="' + x.toFixed(1) + '" y="' + (y + 1.3).toFixed(1) + '" class="tp-pos">' + esc(p.pos) + "</text>" +
+        var x = xs[i], lift = ln === "D" && p.ap && nd ? Math.max(-4, Math.min(8, (p.ap[0] - dmean) * 0.8)) : 0;
+        var y = H - (yy + lift) * H / 100;
+        var parts = p.name.split(" "), last = parts[parts.length - 1];
+        // "Vinicius Junior" / "Ze Neto": the suffix is not the name people use
+        if (parts.length > 1 && /^(junior|jr\.?|filho|neto|sobrinho)$/i.test(last)) last = parts[0];
+        var info = esc(p.name) + " · " + esc(role(p)) + (role(p) !== p.pos ? " (WhoScored: " + esc(p.pos) + ")" : "") +
+          " · " + p.slot + "/" + T.formations[0][1] + (p.ap ? " · avg position " + p.ap[0] + " / " + p.ap[1] : "");
+        g += '<g class="tp-pl' + (role(p) !== p.pos ? " moved" : "") + '" data-tip="' + info + '"><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4.2"/>' +
+          '<text x="' + x.toFixed(1) + '" y="' + (y + 1.3).toFixed(1) + '" class="tp-pos">' + esc(role(p)) + "</text>" +
           '<text x="' + x.toFixed(1) + '" y="' + (y + 8.6).toFixed(1) + '" class="tp-name">' + esc(last) + "</text></g>";
       });
     });
@@ -168,7 +187,7 @@
       "</th><th>" + bi("Pos", "עמדה") + "</th><th>" + bi("Starts", "פתיחות") + "</th><th>" + bi("Mins", "דקות") + "</th><th>" + bi("G", "ש") + "</th><th>" + bi("A", "ב") + "</th></tr></thead><tbody>" +
       T.starters.map(function (p, i) {
         var inXI = xi.some(function (q) { return q.name === p.name; });
-        return "<tr" + (inXI ? " class='tp-inxi'" : "") + "><td class='pos'>" + (i + 1) + "</td><td class='team'>" + esc(p.name) + "</td><td>" + esc(p.pos) +
+        return "<tr" + (inXI ? " class='tp-inxi'" : "") + "><td class='pos'>" + (i + 1) + "</td><td class='team'>" + esc(p.name) + "</td><td" + (p.role && p.role !== p.pos ? " class='tp-moved' title='WhoScored: " + esc(p.pos) + "'" : "") + ">" + esc(p.role || p.pos) +
           "</td><td class='pts'>" + p.starts + "</td><td>" + p.mins + "</td><td>" + p.g + "</td><td>" + p.a + "</td></tr>";
       }).join("") + "</tbody></table>";
   }
@@ -348,6 +367,14 @@
       var t = e.target && e.target.closest && e.target.closest("[data-tip]");
       if (t) { tooltip.textContent = t.getAttribute("data-tip"); tooltip.style.opacity = "1"; tooltip.style.left = (e.clientX + 14) + "px"; tooltip.style.top = (e.clientY + 14) + "px"; }
       else tooltip.style.opacity = "0";
+    });
+    // a pasted link / edited hash on the open page switches club and season too
+    window.addEventListener("hashchange", function () {
+      var h = readHash();
+      if (h.season === season && h.team === team) return;
+      if (IDX.seasons[h.season]) { season = h.season; ss.value = season; }
+      team = h.team;
+      loadSeason(season, function () { renderAll(); window.scrollTo({ top: 0 }); });
     });
     loadSeason(season, renderAll);
   }

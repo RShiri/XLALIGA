@@ -191,7 +191,11 @@ XEPL keeps the same journal — a lesson in one repo usually applies to the othe
   from the **Teams** tab cards and every team name in the Standings / Team Lab "When goals happen" tables;
   URL `team.html#<season>/<Team>`. Formation = starting WhoScored position codes grouped into lines
   (DR/DC/DL · DMC · MC/MR/ML/DMR/DML · AMx · FWx); probable XI = most used shape, each slot filled by whoever started
-  there most. Strengths/weaknesses = metrics ranked 1..20 (top/bottom 3), sentences in both languages in `team.js M`.
+  there most. **Roles on the XI come from average position, not the WhoScored code** (`build_team_pages.add_roles`):
+  each player's median touch per start (`matches_detail` `heat`) → `ap:[x,y]`; central midfielders (DMC/MC/AMC) are compared
+  with the other central XI players on the same line — 2.5+ deeper drops a level, 2.5+ higher climbs one; a pair only
+  splits one way (MC pair → holder marked DMC; DMC pair → runner marked MC). Wide players keep their code (winger
+  touches sit high and would skew the mean). `team.js renderXI` draws width from `ap` and lifts high full-backs. Strengths/weaknesses = metrics ranked 1..20 (top/bottom 3), sentences in both languages in `team.js M`.
   Goal maps use the shooter's frame (x 100 = goal, y 100 = shooter's left); flank "allowed" is stored in the
   defending club's own frame. `build_team_pages.py` reads data.js → run after `build_data.py`, before `build_split.py`
   (whose `v` hash includes team_pages, and which versions team.html's assets).

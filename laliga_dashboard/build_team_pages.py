@@ -24,7 +24,7 @@ Per team:
 
 Coordinates are WhoScored 0-100, each team attacking towards x = 100, y = 100 on its LEFT.
 """
-import collections, glob, json, os, re
+import collections, glob, json, os, re, statistics
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DETAIL_DIR = os.path.join(HERE, "matches_detail")
@@ -76,6 +76,47 @@ def channel(y):
     return "L" if y >= 66.7 else ("R" if y < 33.3 else "C")
 
 
+def avg_pos(T, name):
+    ap = T["ap"].get(name) or []
+    if not ap:
+        return None
+    return [round(sum(a[0] for a in ap) / len(ap), 1), round(sum(a[1] for a in ap) / len(ap), 1)]
+
+
+def add_roles(T, xi, starters):
+    """Role from where the player actually plays, not WhoScored's line-up code.
+
+    WhoScored tags a midfield three as MC/MC/MC even when one sits in front of the
+    defence and another plays between the lines. Each central midfielder's average
+    position (median touch per start, averaged over starts) is compared with the other
+    CENTRAL XI players WhoScored put on the same line (DMC / MC / AMC): 2.5+ deeper than
+    their mean drops a level (AM -> M -> DM), 2.5+ higher climbs one (a pair moves only
+    one way, see below). Wide players are
+    left alone (wingers' touches sit high by nature and would skew the mean), and so
+    are keepers, defenders and forwards."""
+    NAME = ["DM", "M", "AM"]
+    LEVEL = {"DMC": 0, "MC": 1, "AMC": 2}
+    for p in xi + starters:
+        p["ap"] = avg_pos(T, p["name"])
+    xs = collections.defaultdict(list)
+    for p in xi:
+        if p["ap"] and p["pos"] in LEVEL:
+            xs[p["pos"]].append(p["ap"][0])
+    for p in xi + starters:
+        code, ap = p["pos"] or "", p["ap"]
+        role = code
+        if ap and code in LEVEL and len(xs.get(code) or []) >= 2:
+            mean = sum(xs[code]) / len(xs[code])
+            step = -1 if ap[0] < mean - 2.5 else 1 if ap[0] > mean + 2.5 else 0
+            # a pair only splits one way: an MC/AMC pair marks the one who holds (4-4-2 MC+MC
+            # is a holder and a runner, not a DM and a ten); a DMC pair marks the one who goes
+            if len(xs[code]) == 2 and step == (1 if code != "DMC" else -1):
+                step = 0
+            lvl = LEVEL[code] + step
+            role = NAME[max(0, min(2, lvl))] + "C"
+        p["role"] = role
+
+
 def main():
     data = _read(DATA_JS)
     if not data:
@@ -87,6 +128,7 @@ def main():
             "mp": 0, "shapes": collections.Counter(), "lineups": [], "starts": collections.Counter(),
             "mins": collections.Counter(), "g": collections.Counter(), "a": collections.Counter(),
             "pos": collections.defaultdict(collections.Counter),
+            "ap": collections.defaultdict(list),   # per start: median touch (x, y) in the club's own frame
             "conceded": [], "scored": [], "shotsAgainst": [],
             "chMade": collections.Counter(), "chAllowed": collections.Counter(),
             "crossMade": 0, "crossAllowed": 0,
@@ -116,9 +158,13 @@ def main():
                 if shape:
                     T["shapes"][shape] += 1
                     T["lineups"].append((shape, [(p.get("pos"), p.get("name")) for p in starters]))
+                heat = (d.get("heat") or {}).get(side) or {}
                 for p in starters:
                     T["starts"][p["name"]] += 1
                     T["pos"][p["name"]][p.get("pos")] += 1
+                    pts = heat.get(p["name"]) or []
+                    if len(pts) >= 20:   # at least 10 touches, else the median is noise
+                        T["ap"][p["name"]].append((statistics.median(pts[0::2]), statistics.median(pts[1::2])))
                 for p in starters + (st.get("subs") or []):
                     T["mins"][p["name"]] += p.get("mins") or 0
                     T["g"][p["name"]] += p.get("g") or 0
@@ -203,6 +249,7 @@ def main():
             starters = [{"name": n, "starts": c, "mins": T["mins"][n], "g": T["g"][n], "a": T["a"][n],
                          "pos": T["pos"][n].most_common(1)[0][0]}
                         for n, c in T["starts"].most_common(18)]
+            add_roles(T, xi, starters)
 
             def zones(lst):
                 z = collections.Counter(zone_of(r[0], r[1]) for r in lst)
