@@ -23,6 +23,7 @@ the other, so when you add an entry here, consider adding it there too.
 ## Platform updates & changes
 
 <!-- progress:platform -->
+- **2026-12-06** — Weekly update (2026-27): schedule rc=0, backfill rc=0, pushed=True, took 1122s
 - **2026-12-06** — Weekly update (2026-27): schedule rc=0, backfill rc=0, pushed=True, took 61s
 - **2026-12-05** — Team Lab: new Game state table (share of match time leading / level / trailing, net minutes, scored first, points won from behind, points dropped from winning positions), from a per-match goal timeline m.gt that build_data.py reads from matches_detail. The Box entries and Distance tables had code in app.js but no host element in index.html, so they never showed; both now have cards.
 - **2026-12-05** — Weekly update (2026-27): schedule rc=0, backfill rc=0, pushed=True, took 52s
@@ -214,6 +215,7 @@ the other, so when you add an entry here, consider adding it there too.
 <!-- progress:scrapes -->
 | When | Season | Trigger | Target | Result | Took | Notes |
 |---|---|---|---|---|---|---|
+| 2026-12-06 20:44 | 2026-27 | backfill.py | 1 match(es) | ✅ 1 saved | 17m 44s | — |
 | 2026-12-06 18:29 | 2026-27 | backfill.py | 1 match(es) | ✅ 1 saved | 17m 51s | — |
 | 2026-12-06 04:30 | 2026-27 | backfill.py | 0 match(es) | ⚠️ no data | 2s | — |
 | 2026-12-06 04:11 | 2026-27 | backfill.py | 8 match(es) | ✅ 8 saved | 27m 49s | — |

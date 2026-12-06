@@ -144,5 +144,6 @@ match_id,date,stage,venue,home,away,home_score,away_score,home_xg,away_xg,xg_est
 5868160,2026-12-05,,,Villarreal,Real Sociedad,3,1,2.03,1.15,1
 5868154,2026-12-05,,,Barcelona,Celta Vigo,4,1,3.09,1.18,1
 5868156,2026-12-06,,Estadio El Sadar,Osasuna,Elche,2,0,1.9,1.07,1
+5868152,2026-12-06,,Estadio de San Mamés,Athletic Club,Real Madrid,1,1,0.95,1.2,1
 5868239,2026-12-02,,,Real Sociedad,Real Madrid,0,4,0.29,1.62,1
 5868237,2026-12-02,,,Barcelona,Atletico Madrid,2,1,2.52,0.65,1
