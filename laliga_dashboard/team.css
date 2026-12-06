@@ -54,6 +54,7 @@
 .tp-ln { fill: none; stroke: rgba(255, 255, 255, .22); stroke-width: .35; }
 .tp-goal { fill: var(--text); }
 .tp-pl circle { fill: var(--accent); stroke: #0c0d10; stroke-width: .6; }
+.tp-pl.moved circle { stroke: var(--text); stroke-width: .7; }
 .tp-pos { font: 700 2.4px var(--font-display); text-anchor: middle; fill: var(--accent-ink); }
 .tp-name { font: 700 2.7px var(--font-display); text-anchor: middle; fill: var(--text); text-transform: uppercase; letter-spacing: .01em; }
 .tp-shape { font: 800 5px var(--font-display); fill: rgba(215, 255, 58, .6); font-style: italic; direction: ltr; unicode-bidi: plaintext; }
@@ -108,3 +109,4 @@ tr.tp-inxi td.team { color: var(--accent); }
 .tp-home { color: inherit; text-decoration: none; }
 .tp-back { color: var(--accent); text-decoration: none; font-family: var(--font-label); text-transform: uppercase; letter-spacing: .05em; font-size: 14px; margin-inline-end: 8px; }
 .tp-back:hover { text-decoration: underline; }
+td.tp-moved { color: var(--accent); text-decoration: underline dotted; cursor: help; }
