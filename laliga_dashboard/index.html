@@ -10,9 +10,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Barlow:wght@400;500;600;700&display=swap" />
-<link rel="stylesheet" href="styles.css?v=726310efe6" />
-<link rel="stylesheet" href="portfolio-theme.css?v=726310efe6" />
-<script src="portfolio-content.js?v=726310efe6"></script>
+<link rel="stylesheet" href="styles.css?v=84145ce5a4" />
+<link rel="stylesheet" href="portfolio-theme.css?v=84145ce5a4" />
+<script src="portfolio-content.js?v=84145ce5a4"></script>
 </head>
 <body class="laliga">
 <header class="site">
@@ -26,6 +26,7 @@
         <button role="tab" id="tab-matches" data-view="matches" aria-controls="view-matches" aria-selected="false" tabindex="-1">Matches</button>
         <button role="tab" id="tab-players" data-view="players" aria-controls="view-players" aria-selected="false" tabindex="-1">Players</button>
         <button role="tab" id="tab-standouts" data-view="standouts" aria-controls="view-standouts" aria-selected="false" tabindex="-1">Standouts</button>
+        <button role="tab" id="tab-teams" data-view="teams" aria-controls="view-teams" aria-selected="false" tabindex="-1">Teams</button>
         <button role="tab" id="tab-teamlab" data-view="teamlab" aria-controls="view-teamlab" aria-selected="false" tabindex="-1">Team Lab</button>
         <button role="tab" id="tab-playerlab" data-view="playerlab" aria-controls="view-playerlab" aria-selected="false" tabindex="-1">Player Lab</button>
         <button role="tab" id="tab-xg" data-view="xg" aria-controls="view-xg" aria-selected="false" tabindex="-1">xG Analysis</button>
@@ -214,6 +215,12 @@
   </section>
 
   <!-- TEAM LAB (shot map + style fingerprint) -->
+  <section id="view-teams" class="view" role="tabpanel" aria-labelledby="tab-teams">
+    <h2 style="margin:6px 0 4px;font-size:20px" data-he="קבוצות">Teams</h2>
+    <p class="hint" style="margin:0 0 14px" data-he-html="לכל קבוצה יש דף משלה: <b>הרכב משוער</b> במערך הנפוץ, <b>דוח סקאוטינג</b> עם חוזקות וחולשות מול הליגה, מאיפה היא <b>סופגת וכובשת</b>, באיזה <b>אגף</b> היא תוקפת ונחשפת, ו<b>הדקות החזקות והחלשות</b> שלה.">Every club has its own page: a <b>probable XI</b> in its usual shape, a <b>scouting report</b> of strengths and weaknesses against the league, where it <b>concedes and scores</b>, which <b>flank</b> it attacks and gets exposed on, and its <b>strong and weak minutes</b>.</p>
+    <div class="teams-grid" id="teamsGrid"></div>
+  </section>
+
   <section id="view-teamlab" class="view" role="tabpanel" aria-labelledby="tab-teamlab">
     <div class="section-head">
       <h2>Team Lab</h2>
@@ -285,6 +292,17 @@
        club trailed at some stage (comebacks); <b>Pts dropped</b> the points lost in games where it led. Click a heading to sort.</p>
     <div class="card" style="padding:0; overflow:hidden">
       <div class="table-scroll"><div id="gsTable"></div></div>
+    </div>
+
+    <h2 style="margin:34px 0 4px;font-size:20px" data-he="מתי נכבשים השערים">When goals happen · by quarter-hour</h2>
+    <p class="hint" style="margin:0 0 12px" data-he-html="שערים של כל קבוצה בכל רבע שעה, בסך הכול לעונה. ככל שהתא בוהק יותר, המספר גבוה יותר. הדקות של WhoScored ממשיכות לרוץ בתוספת הזמן (45+2 נרשם כ־47), כך שגבולות המחציות מקורבים. לחצו על כותרת כדי למיין.">Each club's goals in every quarter-hour, season totals; brighter cells are higher. WhoScored minutes run on through stoppage time (45+2 is logged as 47), so the half-time boundary is approximate. Click a heading to sort.</p>
+    <div class="seg" role="group" aria-label="Goals" id="gtMode">
+      <button class="seg-btn active" data-m="for" data-he="כבשה">Scored</button>
+      <button class="seg-btn" data-m="against" data-he="ספגה">Conceded</button>
+      <button class="seg-btn" data-m="net" data-he="הפרש">Net</button>
+    </div>
+    <div class="card" style="padding:0; overflow:hidden; margin-top:10px">
+      <div class="table-scroll"><div id="gtTable"></div></div>
     </div>
 
     <h2 style="margin:34px 0 4px;font-size:20px" data-he="כניסות לרחבה">Box entries · per game</h2>
@@ -525,9 +543,9 @@
 
 <!-- Static, cacheable scripts. data/index.js is tiny (season list + cache version); the season
      bundle data/<season>.js is fetched on demand by app.js (build_split.py writes both). -->
-<script src="data/index.js?v=d92d9d454f"></script>
+<script src="data/index.js?v=54069aac82"></script>
 <script src="database/manifest.js"></script>
-<script src="app.js?v=726310efe6"></script>
-<script src="control.js?v=726310efe6"></script>
+<script src="app.js?v=84145ce5a4"></script>
+<script src="control.js?v=84145ce5a4"></script>
 </body>
 </html>

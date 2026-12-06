@@ -237,6 +237,7 @@ REBUILD_STEPS = [
     [PY, "laliga_dashboard/build_player_lab.py"],
     [PY, "laliga_dashboard/build_database.py"],
     [PY, "laliga_dashboard/build_data.py"],
+    [PY, "laliga_dashboard/build_team_pages.py"],   # reads data.js, so after build_data
     [PY, "laliga_dashboard/build_split.py"],
 ]
 

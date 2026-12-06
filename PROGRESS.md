@@ -23,6 +23,7 @@ the other, so when you add an entry here, consider adding it there too.
 ## Platform updates & changes
 
 <!-- progress:platform -->
+- **2026-12-06** — Weekly update (2026-27): schedule rc=0, backfill rc=0, pushed=True, took 61s
 - **2026-12-05** — Team Lab: new Game state table (share of match time leading / level / trailing, net minutes, scored first, points won from behind, points dropped from winning positions), from a per-match goal timeline m.gt that build_data.py reads from matches_detail. The Box entries and Distance tables had code in app.js but no host element in index.html, so they never showed; both now have cards.
 - **2026-12-05** — Weekly update (2026-27): schedule rc=0, backfill rc=0, pushed=True, took 52s
 - **2026-12-05** — Weekly update (2026-27): schedule rc=0, backfill rc=0, pushed=True, took 53s
@@ -143,6 +144,7 @@ the other, so when you add an entry here, consider adding it there too.
 ## Lessons — what worked / what didn't
 
 <!-- progress:lessons -->
+- ✅ **Worked** _fotmob_ — FotMob /api/data/* returns 401 without a signed x-mas header (since 30 Nov 2026). The public pages carry the same payload in __NEXT_DATA__ props.pageProps: /leagues/87/fixtures/x?season=A-B and /match/<id>. laliga/fotmob_pages.py maps API URL -> page and every FotMob fetcher falls back to it, token-free. Same fix applies to XEPL. Also: a postponed match keeps its old 'finished' 0-0 unless merge_matches lets a future kickoff un-finish it, and its stub raw file must leave laliga/matches/ or build_data counts it as played.  (2026-12-06)
 - ✅ **Worked** _fotmob_ — ESPN results fallback (fill_from_espn) recovered all 8 missing 2026-27 results (MD14 Espanyol-Getafe, MD23 RSO-RMA + BAR-ATM played 2 Dec, five MD15 games); WhoScored goal events matched ESPN on all 8. Two fixes needed on the untested cloud version: ESPN's scoreboard returns 400 for a dates=A-B range, so query one day at a time; and ESPN names Deportivo de La Coruna plain 'Deportivo' (a noise token), so alias it to 'coruna'. Same ESPN fallback applies to XEPL (league eng.1).  (2026-12-06)
 - ❌ **Didn't work** _fotmob_ — FotMob outage root cause (from 2026-11-30 ~01:30): FotMob put its JSON endpoints (/api/data/leagues, /api/data/matches, /api/data/matchDetails) behind auth - every token-free call returns HTTP 401, and the old api.fotmob.com/matches?date= XML feed now answers 200 with an empty <live> doc. build_schedule.py swallowed the 401s and printed '14 days answered fine', so every run exited rc=0 with no new results for a week. Also applies to XEPL (same FotMob code path).  (2026-12-06)
 - ❌ **Didn't work** — FotMob stopped returning new La Liga results after 30 Nov 2026 (Espanyol-Getafe MD14, two MD23 games on 2 Dec, MD15) but build_schedule.py still exited 0 and rewrote the old file every hour, so weekly_update logged 'schedule rc=0' for 5 days. Now: overdue matches get their score from ESPN's scoreboard, anything still missing makes build_schedule exit 3, finished-detection also accepts status.reason FT/AET/Pen, and auto_update keeps retrying for 7 days instead of 72h.  (2026-12-05)

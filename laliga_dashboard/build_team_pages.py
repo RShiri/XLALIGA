@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+"""Build the per-club "Team page" data: one file per season, team_pages/<season>.js.
+
+    window.LL_TEAMPAGE[<season>] = {
+      "league": {<metric>: league average, ...},
+      "teams":  {<Team>: {...}}
+    }
+
+Everything is derived from what the site already ships (data.js + matches_detail/<id>.js),
+so it needs no raw scrapes. Run after build_data.py (it reads data.js for each match's
+season, canonical team names and xG).
+
+Per team:
+  formations    starting shapes from WhoScored position codes, most used first
+  xi            probable XI: the most used shape, each slot filled by whoever started there
+                most often (players placed by their position code on a vertical pitch)
+  starters      most-used starters (starts, minutes, goals, assists)
+  conceded      goals conceded: [x, y, min, player, situation, header?] in the SHOOTER's frame
+                (x = 100 is our goal) + zone / situation / body counts
+  scored        the same for goals scored
+  shotsAgainst  every shot conceded [x, y, xg, goal] (heat of where chances come from)
+  channels      final-third entries made and allowed by flank (our left / centre / right)
+  metrics       per-game numbers ranked 1..20 across the league (strengths / weaknesses)
+
+Coordinates are WhoScored 0-100, each team attacking towards x = 100, y = 100 on its LEFT.
+"""
+import collections, glob, json, os, re
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DETAIL_DIR = os.path.join(HERE, "matches_detail")
+OUT_DIR = os.path.join(HERE, "team_pages")
+DATA_JS = os.path.join(HERE, "data.js")
+
+LINES = [("D", {"DR", "DC", "DL"}), ("DM", {"DMC"}), ("M", {"MC", "MR", "ML", "DMR", "DML"}),
+         ("AM", {"AMC", "AMR", "AML"}), ("F", {"FW", "FWR", "FWL"})]
+
+
+def _read(path):
+    m = re.search(r"=\s*(\{.*\})\s*;?\s*$", open(path, encoding="utf-8").read(), re.S)
+    return json.loads(m.group(1)) if m else None
+
+
+def shape_of(codes):
+    """Starting position codes -> '4-2-3-1' style shape, or None if it isn't 1 GK + 10."""
+    if len(codes) != 11 or codes.count("GK") != 1:
+        return None
+    parts = [sum(1 for c in codes if c in group) for _, group in LINES]
+    if sum(parts) != 10:
+        return None
+    return "-".join(str(n) for n in parts if n)
+
+
+def zone_of(x, y):
+    if x >= 94.2 and 36.8 <= y <= 63.2:
+        return "six"
+    if x >= 83 and 36.8 <= y <= 63.2:
+        return "boxC"
+    if x >= 83 and 21.1 <= y <= 78.9:
+        return "boxW"
+    return "out"
+
+
+def sit_of(s):
+    s = (s or "").lower()
+    if s.startswith("penalty"):          # not `"pen" in s`: that also matches "open play"
+        return "pen"
+    if "corner" in s or "set" in s or "free" in s:
+        return "set"
+    if "fast" in s:
+        return "fast"
+    return "open"
+
+
+def channel(y):
+    """Flank of the ATTACKING team (y = 100 is its left)."""
+    return "L" if y >= 66.7 else ("R" if y < 33.3 else "C")
+
+
+def main():
+    data = _read(DATA_JS)
+    if not data:
+        raise SystemExit("build_team_pages: data.js missing — run build_data.py first")
+    os.makedirs(OUT_DIR, exist_ok=True)
+    total_files = 0
+    for season, S in sorted((data.get("seasons") or {}).items()):
+        teams = collections.defaultdict(lambda: {
+            "mp": 0, "shapes": collections.Counter(), "lineups": [], "starts": collections.Counter(),
+            "mins": collections.Counter(), "g": collections.Counter(), "a": collections.Counter(),
+            "pos": collections.defaultdict(collections.Counter),
+            "conceded": [], "scored": [], "shotsAgainst": [],
+            "chMade": collections.Counter(), "chAllowed": collections.Counter(),
+            "crossMade": 0, "crossAllowed": 0,
+            "xg": 0.0, "xga": 0.0, "shots": 0, "shotsA": 0, "gf": 0, "ga": 0,
+            "setGA": 0, "headGA": 0, "lateGA": 0, "bigA": 0, "box": 0, "boxA": 0, "ppda": [],
+            "fastGF": 0, "setGF": 0, "headGF": 0,
+        })
+        for m in S.get("matches") or []:
+            if not m.get("played"):
+                continue
+            path = os.path.join(DETAIL_DIR, f"{m['id']}.js")
+            if not os.path.exists(path):
+                continue
+            d = _read(path)
+            if not d:
+                continue
+            name = {"home": m["home"], "away": m["away"]}
+            other = {"home": "away", "away": "home"}
+            for side in ("home", "away"):
+                T = teams[name[side]]
+                T["mp"] += 1
+                opp = other[side]
+                st = ((d.get("lineups") or {}).get(side) or {})
+                starters = st.get("starters") or []
+                codes = [p.get("pos") for p in starters]
+                shape = shape_of(codes)
+                if shape:
+                    T["shapes"][shape] += 1
+                    T["lineups"].append((shape, [(p.get("pos"), p.get("name")) for p in starters]))
+                for p in starters:
+                    T["starts"][p["name"]] += 1
+                    T["pos"][p["name"]][p.get("pos")] += 1
+                for p in starters + (st.get("subs") or []):
+                    T["mins"][p["name"]] += p.get("mins") or 0
+                    T["g"][p["name"]] += p.get("g") or 0
+                    T["a"][p["name"]] += p.get("a") or 0
+                xg_us = m.get("xg_home" if side == "home" else "xg_away") or 0
+                xg_them = m.get("xg_away" if side == "home" else "xg_home") or 0
+                T["xg"] += xg_us
+                T["xga"] += xg_them
+                gf = m["hs"] if side == "home" else m["as"]
+                ga = m["as"] if side == "home" else m["hs"]
+                T["gf"] += gf
+                T["ga"] += ga
+                if m.get("box"):
+                    T["box"] += m["box"][0 if side == "home" else 1]
+                    T["boxA"] += m["box"][1 if side == "home" else 0]
+                pp = m.get("ppda_home" if side == "home" else "ppda_away")
+                if pp:
+                    T["ppda"].append(pp)
+                for s in d.get("shots") or []:
+                    if s.get("x") is None:
+                        continue
+                    rec = [round(s["x"], 1), round(s["y"], 1), s.get("min"), s.get("player"),
+                           sit_of(s.get("sit")), 1 if s.get("body") == "Header" else 0]
+                    if s.get("team") == side:
+                        T["shots"] += 1
+                        if s.get("goal"):
+                            T["scored"].append(rec)
+                            T["setGF"] += rec[4] == "set"
+                            T["fastGF"] += rec[4] == "fast"
+                            T["headGF"] += rec[5]
+                    elif s.get("team") == opp:
+                        T["shotsA"] += 1
+                        T["bigA"] += 1 if s.get("big") else 0
+                        T["shotsAgainst"].append([rec[0], rec[1], round(s.get("xg") or 0, 3),
+                                                  1 if s.get("goal") else 0])
+                        if s.get("goal"):
+                            T["conceded"].append(rec)
+                            T["setGA"] += rec[4] == "set"
+                            T["headGA"] += rec[5]
+                            T["lateGA"] += 1 if (s.get("min") or 0) >= 76 else 0
+                for p in d.get("passes") or []:
+                    if not p.get("ok") or p.get("ex") is None:
+                        continue
+                    if p["x"] < 66.7 <= p["ex"]:          # completed pass into the final third
+                        ch = channel(p["ey"])
+                        if p.get("team") == side:
+                            T["chMade"][ch] += 1
+                        elif p.get("team") == opp:
+                            # their left is OUR right: store it in our own frame
+                            T["chAllowed"][{"L": "R", "R": "L", "C": "C"}[ch]] += 1
+                    if p.get("cross"):
+                        if p.get("team") == side:
+                            T["crossMade"] += 1
+                        elif p.get("team") == opp:
+                            T["crossAllowed"] += 1
+
+        out_teams = {}
+        metric_rows = {}
+        for team, T in teams.items():
+            mp = T["mp"] or 1
+            shapes = T["shapes"].most_common()
+            xi = []
+            if shapes:
+                top = shapes[0][0]
+                ups = [l for s, l in T["lineups"] if s == top]
+                # the most common position layout within that shape gives the slots
+                layout = collections.Counter(tuple(sorted(c for c, _ in l)) for l in ups).most_common(1)[0][0]
+                slot_counts = collections.defaultdict(collections.Counter)
+                for l in ups:
+                    for code, nm in l:
+                        slot_counts[code][nm] += 1
+                used = set()
+                for code in sorted(layout, key=lambda c: (c != "GK", c)):
+                    cands = [(n, c) for n, c in slot_counts[code].most_common() if n not in used]
+                    if not cands:   # nobody started in that exact slot often: fall back to most starts
+                        cands = [(n, c) for n, c in T["starts"].most_common() if n not in used]
+                    nm, c = cands[0]
+                    used.add(nm)
+                    xi.append({"pos": code, "name": nm, "slot": slot_counts[code][nm],
+                               "starts": T["starts"][nm], "mins": T["mins"][nm],
+                               "g": T["g"][nm], "a": T["a"][nm]})
+            starters = [{"name": n, "starts": c, "mins": T["mins"][n], "g": T["g"][n], "a": T["a"][n],
+                         "pos": T["pos"][n].most_common(1)[0][0]}
+                        for n, c in T["starts"].most_common(18)]
+
+            def zones(lst):
+                z = collections.Counter(zone_of(r[0], r[1]) for r in lst)
+                s = collections.Counter(r[4] for r in lst)
+                return {"zone": dict(z), "sit": dict(s), "head": sum(r[5] for r in lst)}
+
+            out_teams[team] = {
+                "mp": T["mp"],
+                "formations": [[s, n] for s, n in shapes],
+                "xi": xi,
+                "starters": starters,
+                "conceded": T["conceded"], "concededSum": zones(T["conceded"]),
+                "scored": T["scored"], "scoredSum": zones(T["scored"]),
+                "shotsAgainst": T["shotsAgainst"],
+                "channels": {"made": dict(T["chMade"]), "allowed": dict(T["chAllowed"]),
+                             "crossMade": T["crossMade"], "crossAllowed": T["crossAllowed"]},
+            }
+            metric_rows[team] = {
+                "xg": T["xg"] / mp, "xga": T["xga"] / mp, "gf": T["gf"] / mp, "ga": T["ga"] / mp,
+                "finish": (T["gf"] - T["xg"]) / mp, "keep": (T["xga"] - T["ga"]) / mp,
+                "shots": T["shots"] / mp, "shotsA": T["shotsA"] / mp, "bigA": T["bigA"] / mp,
+                "setGA": T["setGA"] / mp, "headGA": T["headGA"] / mp, "lateGA": T["lateGA"] / mp,
+                "setGF": T["setGF"] / mp, "fastGF": T["fastGF"] / mp, "headGF": T["headGF"] / mp,
+                "box": T["box"] / mp, "boxA": T["boxA"] / mp,
+                "ppda": (sum(T["ppda"]) / len(T["ppda"])) if T["ppda"] else None,
+                "cross": T["crossMade"] / mp, "crossA": T["crossAllowed"] / mp,
+            }
+
+        # rank 1 = best in the league for each metric (direction per metric)
+        lower_better = {"xga", "ga", "shotsA", "bigA", "setGA", "headGA", "lateGA", "boxA", "ppda", "crossA"}
+        league = {}
+        keys = sorted({k for r in metric_rows.values() for k in r})
+        for k in keys:
+            vals = [(t, r[k]) for t, r in metric_rows.items() if r[k] is not None]
+            if not vals:
+                continue
+            league[k] = round(sum(v for _, v in vals) / len(vals), 3)
+            order = sorted(vals, key=lambda tv: tv[1], reverse=k not in lower_better)
+            for i, (t, v) in enumerate(order, 1):
+                out_teams[t].setdefault("metrics", {})[k] = [round(v, 3), i]
+        payload = {"league": league, "n": len(out_teams), "teams": out_teams}
+        path = os.path.join(OUT_DIR, f"{season}.js")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write("window.LL_TEAMPAGE=window.LL_TEAMPAGE||{};window.LL_TEAMPAGE[" + json.dumps(season) + "]=")
+            json.dump(payload, fh, ensure_ascii=False, separators=(",", ":"))
+            fh.write(";\n")
+        total_files += 1
+        print(f"  {season}: {len(out_teams)} teams -> {os.path.relpath(path, HERE)} "
+              f"({os.path.getsize(path) // 1024} KB)")
+    print(f"build_team_pages: wrote {total_files} season file(s)")
+
+
+if __name__ == "__main__":
+    main()

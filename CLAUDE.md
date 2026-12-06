@@ -40,6 +40,8 @@ laliga_dashboard/              the website (static, no build step at view time)
                                fetched on demand by app.js / match.js ← build_split.py (SHIPPED)
   player_lab/<season>/<team>.js per-team, per-SEASON player event maps ← build_player_lab.py (SHIPPED)
   matches_detail/<id>.js       per-match shots/passes/dribbles/goals/lineups ← generated (SHIPPED)
+  team.html team.js team.css   per-club Team page (XI, scouting report, goal maps, flanks, minutes)
+  team_pages/<season>.js       its data, all 20 clubs per season ← build_team_pages.py (SHIPPED)
   database/                    CSV + sqlite exports ← generated
   build_data.py build_players.py build_match_details.py build_database.py build_shots.py  builders
   build_split.py               splits the builder outputs into data/index.js + data/<season>.js (run LAST)
@@ -101,7 +103,7 @@ py laliga/render_missing.py --season 2025-26
 py laliga_dashboard/build_match_details.py && py laliga_dashboard/build_players.py \
   && py laliga_dashboard/build_database.py && py laliga_dashboard/build_shots.py \
   && py laliga_dashboard/build_data.py && py laliga_dashboard/build_player_lab.py \
-  && py laliga_dashboard/build_split.py
+  && py laliga_dashboard/build_team_pages.py && py laliga_dashboard/build_split.py
 ```
 **`build_split.py` must run last** (after build_data / build_players / build_shots): the site only
 loads `data/index.js` + `data/<season>.js`, so without it the dashboard silently shows the previous
@@ -175,6 +177,24 @@ XEPL keeps the same journal — a lesson in one repo usually applies to the othe
   ESPN's scoreboard (`fill_from_espn`, matched on date + BOTH club names, `result_source: "espn"`); anything still
   overdue makes the script exit **3**, so PROGRESS.md shows `schedule rc=3` instead of a silent rc=0 (FotMob went
   quiet from 30 Nov 2026 for days without anyone noticing). `--no-espn` turns the fallback off.
+- **FotMob's JSON API needs a signed `x-mas` header since 30 Nov 2026 (401 without it) — read the public pages
+  instead.** `laliga/fotmob_pages.py` maps `/api/data/leagues?id=&season=` → `/leagues/<id>/fixtures/x?season=A-B`
+  and `/api/data/matchDetails?matchId=` → `/match/<id>`, and returns the page's `__NEXT_DATA__ props.pageProps`,
+  which has the same shape as the API payload. `build_schedule._fetch_json`, `fetch_match_extras._get` and
+  `scraper.fotmob_fetch_match_details` fall back to it automatically. No token needed. The all-leagues day view
+  (`/api/data/matches?date=`) has no page equivalent; the season view replaces it.
+- **A stored result can be un-finished only when the match now kicks off in the future** (`build_schedule.merge_matches`
+  → `_in_future`). Rayo–Athletic 5868088 was postponed from 10 Oct to 9 Dec and sat in the table as a phantom 0-0
+  (plus a 230-event stub raw file, which `build_data` treats as played). A postponed game's stub raw file must be moved
+  out of `laliga/matches/<season>/` (kept in `%LOCALAPPDATA%\XLALIGA\stale_matches\`).
+- **Team page (`team.html` + `team.js` + `team.css`, data `team_pages/<season>.js` from `build_team_pages.py`)** — opened
+  from the **Teams** tab cards and every team name in the Standings / Team Lab "When goals happen" tables;
+  URL `team.html#<season>/<Team>`. Formation = starting WhoScored position codes grouped into lines
+  (DR/DC/DL · DMC · MC/MR/ML/DMR/DML · AMx · FWx); probable XI = most used shape, each slot filled by whoever started
+  there most. Strengths/weaknesses = metrics ranked 1..20 (top/bottom 3), sentences in both languages in `team.js M`.
+  Goal maps use the shooter's frame (x 100 = goal, y 100 = shooter's left); flank "allowed" is stored in the
+  defending club's own frame. `build_team_pages.py` reads data.js → run after `build_data.py`, before `build_split.py`
+  (whose `v` hash includes team_pages, and which versions team.html's assets).
 - **Distance covered (Team Lab "avg km per game") is FotMob's team stat, not the scrape** — it's
   tracking data, so no WhoScored/Opta event ever carries it. `laliga/fetch_team_stats.py --season <s>`
   finds the "distance" entry among the team stats in FotMob's league payload (falls back to guessed

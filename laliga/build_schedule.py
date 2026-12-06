@@ -153,9 +153,12 @@ def _fetch_json(url: str, retries: int = 3) -> "dict | None":
         except Exception as exc:
             if attempt == retries:
                 print(f"  ! {url.split('?')[-1]} failed after {retries} tries: {exc}")
-                return None
+                break
             time.sleep(1.5 * attempt)
-    return None
+    # FotMob's API answers 401 without a signed x-mas header (since 30 Nov 2026); its public
+    # pages still embed the same payload, so read that instead (see fotmob_pages.py).
+    from fotmob_pages import fetch_via_page
+    return fetch_via_page(url)
 
 
 def _looks_like_match(obj) -> bool:
@@ -531,13 +534,25 @@ def sweep_window(season: str, existing: "list[dict] | None", start: str | None,
     return s, e
 
 
+def _in_future(m: dict) -> bool:
+    try:
+        ko = datetime.fromisoformat(m.get("kickoff_utc") or "")
+    except ValueError:
+        return False
+    if ko.tzinfo is None:
+        ko = ko.replace(tzinfo=timezone.utc)
+    return ko > datetime.now(timezone.utc)
+
+
 def merge_matches(old: "list[dict]", new: "list[dict]") -> "list[dict]":
     """Fold a partial sweep into what's already on disk — newer record wins per match id."""
     by_id = {m["fotmob_id"]: m for m in (old or [])}
     for m in new:
         prev = by_id.get(m["fotmob_id"])
-        # Never let a "not started" re-read overwrite a result we already have.
-        if prev and prev.get("finished") and not m.get("finished"):
+        # Never let a "not started" re-read overwrite a result we already have — unless the
+        # match now kicks off in the future: then the stored "result" came from a postponed
+        # game (Rayo–Athletic 5868088 sat as a phantom 0-0 from 10 Oct until its 9 Dec replay).
+        if prev and prev.get("finished") and not m.get("finished") and not _in_future(m):
             continue
         by_id[m["fotmob_id"]] = m
     return sorted(by_id.values(), key=lambda r: (r["matchday"] or 99,

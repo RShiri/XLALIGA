@@ -757,3 +757,20 @@ body.is-loading main > *:not(.footer-note) { opacity: 0.55; pointer-events: none
   font-family: var(--font-display); font-size: 14px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; clip-path: var(--slant-sm); }
 .pl-share:hover, .pl-share.done { border-color: var(--accent); color: var(--accent); }
 @media (max-width: 640px) { .pl-share { width: 100%; } }
+
+/* ---- Teams view: one card per club → team.html (team page) ---- */
+.teams-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.team-card { display: grid; grid-template-columns: 30px 40px 1fr; grid-template-rows: auto auto auto; gap: 2px 10px; align-items: center;
+  padding: 14px 16px; background: var(--plate); color: var(--text); text-decoration: none; clip-path: var(--plate-cut);
+  transition: background-color .15s ease; }
+.team-card:hover, .team-card:focus-visible { background: var(--plate-2); }
+.team-card .tc-rank { grid-row: 1 / 4; font-family: var(--font-display); font-weight: 800; font-size: 24px; color: var(--muted-2); }
+.team-card .tc-crest { grid-row: 1 / 4; width: 36px; height: 36px; }
+.team-card .tc-name { font-family: var(--font-display); font-weight: 800; font-size: 18px; text-transform: uppercase; line-height: 1.1; }
+.team-card .tc-line { color: var(--muted); font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
+.team-card .tc-line b { color: var(--text); }
+.team-card .tc-go { color: var(--accent); font-family: var(--font-label); text-transform: uppercase; letter-spacing: .05em; font-size: 12px; }
+a.team-link { color: inherit; text-decoration: none; }
+a.team-link:hover .nm, a.team-link:focus-visible .nm { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+/* Team Lab "When goals happen" heat cells */
+table.gt td.gt-cell { text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }

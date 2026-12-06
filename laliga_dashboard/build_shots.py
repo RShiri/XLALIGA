@@ -19,6 +19,7 @@ already exclude shootout kicks and own goals).
 import glob
 import json
 import os
+import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DETAIL_DIR = os.path.join(HERE, "matches_detail")
@@ -36,6 +37,14 @@ def season_of(date_str):
     return f"{start}-{str(start + 1)[2:]}"
 
 
+_DETAIL_NAME_RE = re.compile(r"^(\d+|\d{4}_\d{2}_\d{2}_.+_vs_.+)$")
+
+
+def is_detail_file(path):
+    """True for real per-match detail files (<fotmob id>.js or the WC date_Home_vs_Away.js)."""
+    return bool(_DETAIL_NAME_RE.match(os.path.basename(path)[:-3]))
+
+
 def load_detail(path):
     """Parse a ``window.MATCH_DETAIL = {..};`` file into its dict."""
     text = open(path, encoding="utf-8").read()
@@ -49,6 +58,8 @@ def main():
     by_season = {}
     files = sorted(glob.glob(os.path.join(DETAIL_DIR, "*.js")))
     for path in files:
+        if not is_detail_file(path):
+            continue  # _index.js and stray copies such as <id>_test.js would double-count shots
         d = load_detail(path)
         if not d or not d.get("shots"):
             continue

@@ -398,6 +398,20 @@ def fotmob_fetch_match_details(match_id: int) -> dict:
         except Exception as exc:
             log.warning("FotMob matchDetails id=%s (%s) failed: %s", match_id, path, exc)
 
+    # The API answers 401 without a signed x-mas header (since 30 Nov 2026); the public
+    # match page embeds the same general/header/content payload (see fotmob_pages.py).
+    try:
+        from fotmob_pages import page_props
+        data = page_props(f"https://www.fotmob.com/match/{match_id}")
+    except Exception as exc:
+        data = None
+        log.warning("FotMob match page id=%s failed: %s", match_id, exc)
+    if data and (data.get("header") or data.get("content") or data.get("general")):
+        log.info("FotMob matchDetails: read id=%s from the public match page", match_id)
+        for key in ("general", "header", "content"):
+            data.setdefault(key, {})
+        return data
+
     log.warning(
         "FotMob matchDetails unavailable for id=%s (last HTTP %s). Building from "
         "WhoScored only. (If this persists FotMob may have changed the API path again.)",

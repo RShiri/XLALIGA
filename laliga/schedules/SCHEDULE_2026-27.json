@@ -2,7 +2,7 @@
   "season": "2026-27",
   "competition": "LaLiga",
   "fotmob_league_id": "87",
-  "generated_utc": "2026-12-06T02:29:58.863218+00:00",
+  "generated_utc": "2026-12-06T03:03:23.192358+00:00",
   "matches": [
     {
       "fotmob_id": 5868011,
@@ -1119,10 +1119,10 @@
       "away": "Athletic Club",
       "home_id": "8370",
       "away_id": "8315",
-      "home_score": 0,
-      "away_score": 0,
-      "status": "F",
-      "finished": true
+      "home_score": null,
+      "away_score": null,
+      "status": "N",
+      "finished": false
     },
     {
       "fotmob_id": 5868093,
@@ -1962,8 +1962,7 @@
       "home_score": 0,
       "away_score": 0,
       "status": "F",
-      "finished": true,
-      "result_source": "espn"
+      "finished": true
     },
     {
       "fotmob_id": 5868151,
@@ -1977,8 +1976,7 @@
       "home_score": 2,
       "away_score": 2,
       "status": "F",
-      "finished": true,
-      "result_source": "espn"
+      "finished": true
     },
     {
       "fotmob_id": 5868157,
@@ -1992,8 +1990,7 @@
       "home_score": 1,
       "away_score": 2,
       "status": "F",
-      "finished": true,
-      "result_source": "espn"
+      "finished": true
     },
     {
       "fotmob_id": 5868158,
@@ -2007,8 +2004,7 @@
       "home_score": 2,
       "away_score": 1,
       "status": "F",
-      "finished": true,
-      "result_source": "espn"
+      "finished": true
     },
     {
       "fotmob_id": 5868160,
@@ -2022,8 +2018,7 @@
       "home_score": 3,
       "away_score": 1,
       "status": "F",
-      "finished": true,
-      "result_source": "espn"
+      "finished": true
     },
     {
       "fotmob_id": 5868154,
@@ -2037,8 +2032,7 @@
       "home_score": 4,
       "away_score": 1,
       "status": "F",
-      "finished": true,
-      "result_source": "espn"
+      "finished": true
     },
     {
       "fotmob_id": 5868156,
@@ -2251,122 +2245,10 @@
       "finished": false
     },
     {
-      "fotmob_id": 5868171,
-      "matchday": 17,
-      "date": "2026-12-20",
-      "kickoff_utc": "2026-12-20T14:00:00+00:00",
-      "home": "Deportivo Alavés",
-      "away": "Elche",
-      "home_id": "9866",
-      "away_id": "10268",
-      "home_score": null,
-      "away_score": null,
-      "status": "N",
-      "finished": false
-    },
-    {
-      "fotmob_id": 5868172,
-      "matchday": 17,
-      "date": "2026-12-20",
-      "kickoff_utc": "2026-12-20T14:00:00+00:00",
-      "home": "Athletic Club",
-      "away": "Real Betis",
-      "home_id": "8315",
-      "away_id": "8603",
-      "home_score": null,
-      "away_score": null,
-      "status": "N",
-      "finished": false
-    },
-    {
-      "fotmob_id": 5868173,
-      "matchday": 17,
-      "date": "2026-12-20",
-      "kickoff_utc": "2026-12-20T14:00:00+00:00",
-      "home": "Celta Vigo",
-      "away": "Atletico Madrid",
-      "home_id": "9910",
-      "away_id": "9906",
-      "home_score": null,
-      "away_score": null,
-      "status": "N",
-      "finished": false
-    },
-    {
-      "fotmob_id": 5868174,
-      "matchday": 17,
-      "date": "2026-12-20",
-      "kickoff_utc": "2026-12-20T14:00:00+00:00",
-      "home": "Deportivo A Coruña",
-      "away": "Real Madrid",
-      "home_id": "9783",
-      "away_id": "8633",
-      "home_score": null,
-      "away_score": null,
-      "status": "N",
-      "finished": false
-    },
-    {
-      "fotmob_id": 5868175,
-      "matchday": 17,
-      "date": "2026-12-20",
-      "kickoff_utc": "2026-12-20T14:00:00+00:00",
-      "home": "Barcelona",
-      "away": "Real Sociedad",
-      "home_id": "8634",
-      "away_id": "8560",
-      "home_score": null,
-      "away_score": null,
-      "status": "N",
-      "finished": false
-    },
-    {
-      "fotmob_id": 5868176,
-      "matchday": 17,
-      "date": "2026-12-20",
-      "kickoff_utc": "2026-12-20T14:00:00+00:00",
-      "home": "Getafe",
-      "away": "Levante",
-      "home_id": "8305",
-      "away_id": "8581",
-      "home_score": null,
-      "away_score": null,
-      "status": "N",
-      "finished": false
-    },
-    {
-      "fotmob_id": 5868177,
-      "matchday": 17,
-      "date": "2026-12-20",
-      "kickoff_utc": "2026-12-20T14:00:00+00:00",
-      "home": "Osasuna",
-      "away": "Villarreal",
-      "home_id": "8371",
-      "away_id": "10205",
-      "home_score": null,
-      "away_score": null,
-      "status": "N",
-      "finished": false
-    },
-    {
-      "fotmob_id": 5868178,
-      "matchday": 17,
-      "date": "2026-12-20",
-      "kickoff_utc": "2026-12-20T14:00:00+00:00",
-      "home": "Rayo Vallecano",
-      "away": "Málaga",
-      "home_id": "8370",
-      "away_id": "9864",
-      "home_score": null,
-      "away_score": null,
-      "status": "N",
-      "finished": false
-    },
-    {
       "fotmob_id": 5868179,
       "matchday": 17,
-      "date": "2026-12-20",
-      "kickoff_utc": "2026-12-20T14:00:00+00:00",
+      "date": "2026-12-19",
+      "kickoff_utc": "2026-12-19T13:00:00+00:00",
       "home": "Sevilla",
       "away": "Racing Santander",
       "home_id": "8302",
@@ -2379,12 +2261,124 @@
     {
       "fotmob_id": 5868180,
       "matchday": 17,
-      "date": "2026-12-20",
-      "kickoff_utc": "2026-12-20T14:00:00+00:00",
+      "date": "2026-12-19",
+      "kickoff_utc": "2026-12-19T15:15:00+00:00",
       "home": "Valencia",
       "away": "Espanyol",
       "home_id": "10267",
       "away_id": "8558",
+      "home_score": null,
+      "away_score": null,
+      "status": "N",
+      "finished": false
+    },
+    {
+      "fotmob_id": 5868177,
+      "matchday": 17,
+      "date": "2026-12-19",
+      "kickoff_utc": "2026-12-19T17:30:00+00:00",
+      "home": "Osasuna",
+      "away": "Villarreal",
+      "home_id": "8371",
+      "away_id": "10205",
+      "home_score": null,
+      "away_score": null,
+      "status": "N",
+      "finished": false
+    },
+    {
+      "fotmob_id": 5868175,
+      "matchday": 17,
+      "date": "2026-12-19",
+      "kickoff_utc": "2026-12-19T20:00:00+00:00",
+      "home": "Barcelona",
+      "away": "Real Sociedad",
+      "home_id": "8634",
+      "away_id": "8560",
+      "home_score": null,
+      "away_score": null,
+      "status": "N",
+      "finished": false
+    },
+    {
+      "fotmob_id": 5868178,
+      "matchday": 17,
+      "date": "2026-12-20",
+      "kickoff_utc": "2026-12-20T13:00:00+00:00",
+      "home": "Rayo Vallecano",
+      "away": "Málaga",
+      "home_id": "8370",
+      "away_id": "9864",
+      "home_score": null,
+      "away_score": null,
+      "status": "N",
+      "finished": false
+    },
+    {
+      "fotmob_id": 5868173,
+      "matchday": 17,
+      "date": "2026-12-20",
+      "kickoff_utc": "2026-12-20T15:15:00+00:00",
+      "home": "Celta Vigo",
+      "away": "Atletico Madrid",
+      "home_id": "9910",
+      "away_id": "9906",
+      "home_score": null,
+      "away_score": null,
+      "status": "N",
+      "finished": false
+    },
+    {
+      "fotmob_id": 5868171,
+      "matchday": 17,
+      "date": "2026-12-20",
+      "kickoff_utc": "2026-12-20T17:30:00+00:00",
+      "home": "Deportivo Alavés",
+      "away": "Elche",
+      "home_id": "9866",
+      "away_id": "10268",
+      "home_score": null,
+      "away_score": null,
+      "status": "N",
+      "finished": false
+    },
+    {
+      "fotmob_id": 5868176,
+      "matchday": 17,
+      "date": "2026-12-20",
+      "kickoff_utc": "2026-12-20T17:30:00+00:00",
+      "home": "Getafe",
+      "away": "Levante",
+      "home_id": "8305",
+      "away_id": "8581",
+      "home_score": null,
+      "away_score": null,
+      "status": "N",
+      "finished": false
+    },
+    {
+      "fotmob_id": 5868174,
+      "matchday": 17,
+      "date": "2026-12-20",
+      "kickoff_utc": "2026-12-20T20:00:00+00:00",
+      "home": "Deportivo A Coruña",
+      "away": "Real Madrid",
+      "home_id": "9783",
+      "away_id": "8633",
+      "home_score": null,
+      "away_score": null,
+      "status": "N",
+      "finished": false
+    },
+    {
+      "fotmob_id": 5868172,
+      "matchday": 17,
+      "date": "2026-12-21",
+      "kickoff_utc": "2026-12-21T20:00:00+00:00",
+      "home": "Athletic Club",
+      "away": "Real Betis",
+      "home_id": "8315",
+      "away_id": "8603",
       "home_score": null,
       "away_score": null,
       "status": "N",
@@ -3102,8 +3096,7 @@
       "home_score": 0,
       "away_score": 4,
       "status": "F",
-      "finished": true,
-      "result_source": "espn"
+      "finished": true
     },
     {
       "fotmob_id": 5868237,
@@ -3117,8 +3110,7 @@
       "home_score": 2,
       "away_score": 1,
       "status": "F",
-      "finished": true,
-      "result_source": "espn"
+      "finished": true
     },
     {
       "fotmob_id": 5868231,
