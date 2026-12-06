@@ -2,7 +2,7 @@
   "season": "2026-27",
   "competition": "LaLiga",
   "fotmob_league_id": "87",
-  "generated_utc": "2026-12-06T18:26:23.617229+00:00",
+  "generated_utc": "2026-12-06T20:41:23.914998+00:00",
   "matches": [
     {
       "fotmob_id": 5868011,
@@ -2071,10 +2071,10 @@
       "away": "Valencia",
       "home_id": "8305",
       "away_id": "10267",
-      "home_score": null,
-      "away_score": null,
-      "status": "L",
-      "finished": false
+      "home_score": 0,
+      "away_score": 3,
+      "status": "F",
+      "finished": true
     },
     {
       "fotmob_id": 5868153,
@@ -2087,7 +2087,7 @@
       "away_id": "8603",
       "home_score": null,
       "away_score": null,
-      "status": "N",
+      "status": "L",
       "finished": false
     },
     {
