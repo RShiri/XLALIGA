@@ -94,8 +94,9 @@
     });
   }
   // One empty-state shape everywhere: what is missing + what to do about it.
-  function emptyHtml(title, action) {
-    return '<div class="empty"><b>' + esc(title) + "</b>" + (action ? "<span>" + esc(action) + "</span>" : "") + "</div>";
+  function emptyHtml(title, action, heTitle, heAction) {
+    return '<div class="empty"><b' + (heTitle ? ' data-he="' + esc(heTitle) + '"' : "") + ">" + esc(title) + "</b>" +
+      (action ? "<span" + (heAction ? ' data-he="' + esc(heAction) + '"' : "") + ">" + esc(action) + "</span>" : "") + "</div>";
   }
   function skeletonRows(n) {
     var out = '<div class="skeleton" aria-hidden="true">';
@@ -1505,7 +1506,8 @@
       var r = T[k]; r["for"] = r.f / r.mp; r.against = r.a / r.mp; r.net = r["for"] - r.against; return r;
     });
     if (!rows.length) {
-      host.innerHTML = emptyHtml("No box-entry data for this season yet", "It fills in as matches are deep-scraped.");
+      host.innerHTML = emptyHtml("No box-entry data for this season yet", "It fills in as matches are deep-scraped.",
+        "עדיין אין נתוני כניסות לרחבה לעונה הזו", "הם יתמלאו כשהמשחקים ייסרקו לעומק.");
       return;
     }
     rows.sort(function (a, b) {
@@ -1517,11 +1519,13 @@
       return "<div class='bar-track'><div class='bar-fill " + cls + "' style='left:0;right:auto;width:" +
         Math.max(3, v / maxF * 100).toFixed(1) + "%'></div></div>";
     }
-    var cols = [["team", "Team"], ["mp", "MP"], ["for", "Entries/g"], ["against", "Allowed/g"], ["net", "Net"]];
+    var cols = [["team", "Team", "קבוצה"], ["mp", "MP", "מש׳"], ["for", "Entries/g", "כניסות למשחק"],
+                ["against", "Allowed/g", "ספגה למשחק"], ["net", "Net", "נטו"]];
     var head = "<th>#</th>" + cols.map(function (c) {
       var arr = boxSort.key === c[0] ? (boxSort.dir < 0 ? " ▼" : " ▲") : "";
-      return '<th class="' + (c[0] === "team" ? "team" : "") + '" data-k="' + c[0] + '">' + c[1] + '<span class="arr">' + arr + "</span></th>";
-    }).join("") + "<th class='dist-bar'>Made · allowed</th>";
+      return '<th class="' + (c[0] === "team" ? "team" : "") + '" data-k="' + c[0] + '"><span data-he="' + esc(c[2]) + '">' + c[1] +
+        '</span><span class="arr">' + arr + "</span></th>";
+    }).join("") + "<th class='dist-bar'><span data-he='מבצעת · סופגת'>Made · allowed</span></th>";
     var body = rows.map(function (r, i) {
       return "<tr><td class='pos'>" + (i + 1) + "</td>" +
         '<td class="team"><div class="team-cell">' + logoImg(r.team) + '<span class="nm">' + esc(r.team) + "</span></div></td>" +
@@ -1580,7 +1584,8 @@
     if (!host) return;
     var rows = gameStateRows();
     if (!rows.length) {
-      host.innerHTML = emptyHtml("No game-state data for this season yet", "It fills in as matches are deep-scraped.");
+      host.innerHTML = emptyHtml("No game-state data for this season yet", "It fills in as matches are deep-scraped.",
+        "עדיין אין נתוני מצב משחק לעונה הזו", "הם יתמלאו כשהמשחקים ייסרקו לעומק.");
       return;
     }
     rows.sort(function (a, b) {
@@ -1589,7 +1594,7 @@
     });
     function m1(v) { return Math.round(v) + "′"; }
     var cols = [
-      ["team", "Team", "", ""], ["mp", "MP", "Matches with a goal timeline", "משחקים"],
+      ["team", "Team", "", "קבוצה"], ["mp", "MP", "Matches with a goal timeline", "משחקים"],
       ["lead", "Leading", "Share of match time spent ahead (minutes per game underneath)", "ביתרון"],
       ["level", "Level", "Share of match time with the score level", "בתיקו"],
       ["trail", "Trailing", "Share of match time spent behind", "בפיגור"],
@@ -1601,8 +1606,8 @@
     var head = "<th>#</th>" + cols.map(function (c) {
       var arr = gsSort.key === c[0] ? (gsSort.dir < 0 ? " ▼" : " ▲") : "";
       return '<th class="' + (c[0] === "team" ? "team" : "") + '" data-k="' + c[0] + '"' + (c[2] ? ' title="' + esc(c[2]) + '"' : "") +
-        (c[3] ? ' data-he="' + esc(c[3]) + '"' : "") + ">" + c[1] + '<span class="arr">' + arr + "</span></th>";
-    }).join("") + "<th class='gs-bar-col'>Lead · level · trail</th>";
+        "><span data-he=\"" + esc(c[3]) + '">' + c[1] + '</span><span class="arr">' + arr + "</span></th>";
+    }).join("") + "<th class='gs-bar-col'><span data-he='יתרון · תיקו · פיגור'>Lead · level · trail</span></th>";
     var body = rows.map(function (r, i) {
       var tip = esc(r.team) + ": leading " + r.lead.toFixed(0) + "%, level " + r.level.toFixed(0) + "%, trailing " + r.trail.toFixed(0) + "%";
       return "<tr><td class='pos'>" + (i + 1) + "</td>" +
@@ -1705,7 +1710,10 @@
     var dist = D.distance, rows = (dist && dist.teams) || [];
     if (!rows.length) {
       host.innerHTML = emptyHtml("No distance data for this season yet",
-        "Run laliga/fetch_team_stats.py --season " + season + " on a machine with FotMob access, then rebuild.");
+        "Distance is FotMob tracking data (not in the event scrape). It shows once laliga/fetch_team_stats.py --season " + season +
+        " can reach FotMob and the dashboard is rebuilt.",
+        "עדיין אין נתוני מרחק ריצה לעונה הזו",
+        "מרחק ריצה הוא נתון מעקב של FotMob ולא חלק מנתוני האירועים. הוא יופיע אחרי ש־laliga/fetch_team_stats.py יצליח לגשת ל־FotMob והדשבורד ייבנה מחדש.");
       return;
     }
     var kms = rows.map(function (r) { return r.km; });
