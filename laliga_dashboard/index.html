@@ -10,9 +10,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Barlow:wght@400;500;600;700&display=swap" />
-<link rel="stylesheet" href="styles.css?v=814a8f94de" />
-<link rel="stylesheet" href="portfolio-theme.css?v=814a8f94de" />
-<script src="portfolio-content.js?v=814a8f94de"></script>
+<link rel="stylesheet" href="styles.css?v=c71006b2bc" />
+<link rel="stylesheet" href="portfolio-theme.css?v=c71006b2bc" />
+<script src="portfolio-content.js?v=c71006b2bc"></script>
 </head>
 <body class="laliga">
 <header class="site">
@@ -279,6 +279,27 @@
       <div class="tl-legend" id="tlLegend"></div>
     </div>
 
+    <h2 style="margin:34px 0 4px;font-size:20px" data-he="מצב המשחק">Game state</h2>
+    <p class="hint" style="margin:0 0 12px" data-he-html="כמה מזמן המשחק כל קבוצה הייתה <b>ביתרון</b>, <b>בתיקו</b> ו<b>בפיגור</b>, מחושב מדקות השערים בכל משחק שנסרק לעומק. <b>נק׳ מפיגור</b> הן הנקודות שהקבוצה הרוויחה במשחקים שבהם פיגרה בשלב כלשהו (יכולת קאמבק), ו<b>נק׳ שאבדו</b> הן הנקודות שאיבדה במשחקים שבהם הובילה. לחצו על כותרת כדי למיין.">How much of each match a club spent <b>ahead</b>, <b>level</b> and <b>behind</b>, worked out from
+       the minute of every goal in the deep-scraped games. <b>Pts from behind</b> counts the points won in games where the
+       club trailed at some stage (comebacks); <b>Pts dropped</b> the points lost in games where it led. Click a heading to sort.</p>
+    <div class="card" style="padding:0; overflow:hidden">
+      <div class="table-scroll"><div id="gsTable"></div></div>
+    </div>
+
+    <h2 style="margin:34px 0 4px;font-size:20px" data-he="כניסות לרחבה">Box entries · per game</h2>
+    <p class="hint" style="margin:0 0 12px" data-he-html="מסירות מוצלחות במשחק פתוח ודריבלים מוצלחים שמתחילים מחוץ לרחבת היריב ומסתיימים בתוכה. קרנות לא נספרות.">Completed open-play passes and successful take-ons that start outside the opponent's box and end
+       inside it. Corners are left out.</p>
+    <div class="card" style="padding:0; overflow:hidden">
+      <div class="table-scroll"><div id="boxTable"></div></div>
+    </div>
+    <div class="card full-card"><div id="boxScatter"></div></div>
+
+    <h2 style="margin:34px 0 4px;font-size:20px" data-he="מרחק ריצה">Distance covered · avg km per game</h2>
+    <div class="card" style="padding:0; overflow:hidden">
+      <div class="table-scroll"><div id="distTable"></div></div>
+    </div>
+
     <h2 style="margin:34px 0 4px;font-size:20px">Season totals</h2>
     <p class="hint" style="margin:0 0 12px">Every club's season aggregate — sortable. Per-game rates (Sh/g, SoT/g,
        BigCh/g) and averages (Poss%, Pass%) count only deep-scraped games; goals/points count every played match.</p>
@@ -504,9 +525,9 @@
 
 <!-- Static, cacheable scripts. data/index.js is tiny (season list + cache version); the season
      bundle data/<season>.js is fetched on demand by app.js (build_split.py writes both). -->
-<script src="data/index.js?v=a76c808924"></script>
+<script src="data/index.js?v=81c77f36f0"></script>
 <script src="database/manifest.js"></script>
-<script src="app.js?v=814a8f94de"></script>
-<script src="control.js?v=814a8f94de"></script>
+<script src="app.js?v=c71006b2bc"></script>
+<script src="control.js?v=c71006b2bc"></script>
 </body>
 </html>
