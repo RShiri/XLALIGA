@@ -24,6 +24,7 @@ the other, so when you add an entry here, consider adding it there too.
 
 <!-- progress:platform -->
 - **2026-12-05** — Team Lab: new Game state table (share of match time leading / level / trailing, net minutes, scored first, points won from behind, points dropped from winning positions), from a per-match goal timeline m.gt that build_data.py reads from matches_detail. The Box entries and Distance tables had code in app.js but no host element in index.html, so they never showed; both now have cards.
+- **2026-12-05** — Weekly update (2026-27): schedule rc=0, backfill rc=0, pushed=True, took 52s
 - **2026-12-05** — Weekly update (2026-27): schedule rc=0, backfill rc=0, pushed=True, took 53s
 - **2026-12-05** — Weekly update (2026-27): schedule rc=0, backfill rc=0, pushed=True, took 53s
 - **2026-12-05** — Weekly update (2026-27): schedule rc=0, backfill rc=0, pushed=True, took 54s
@@ -142,6 +143,8 @@ the other, so when you add an entry here, consider adding it there too.
 ## Lessons — what worked / what didn't
 
 <!-- progress:lessons -->
+- ✅ **Worked** _fotmob_ — ESPN results fallback (fill_from_espn) recovered all 8 missing 2026-27 results (MD14 Espanyol-Getafe, MD23 RSO-RMA + BAR-ATM played 2 Dec, five MD15 games); WhoScored goal events matched ESPN on all 8. Two fixes needed on the untested cloud version: ESPN's scoreboard returns 400 for a dates=A-B range, so query one day at a time; and ESPN names Deportivo de La Coruna plain 'Deportivo' (a noise token), so alias it to 'coruna'. Same ESPN fallback applies to XEPL (league eng.1).  (2026-12-06)
+- ❌ **Didn't work** _fotmob_ — FotMob outage root cause (from 2026-11-30 ~01:30): FotMob put its JSON endpoints (/api/data/leagues, /api/data/matches, /api/data/matchDetails) behind auth - every token-free call returns HTTP 401, and the old api.fotmob.com/matches?date= XML feed now answers 200 with an empty <live> doc. build_schedule.py swallowed the 401s and printed '14 days answered fine', so every run exited rc=0 with no new results for a week. Also applies to XEPL (same FotMob code path).  (2026-12-06)
 - ❌ **Didn't work** — FotMob stopped returning new La Liga results after 30 Nov 2026 (Espanyol-Getafe MD14, two MD23 games on 2 Dec, MD15) but build_schedule.py still exited 0 and rewrote the old file every hour, so weekly_update logged 'schedule rc=0' for 5 days. Now: overdue matches get their score from ESPN's scoreboard, anything still missing makes build_schedule exit 3, finished-detection also accepts status.reason FT/AET/Pen, and auto_update keeps retrying for 7 days instead of 72h.  (2026-12-05)
 - ❌ **Didn't work** — Scheduled pushes were rejected (fetch first) from 2026-10-06 because 3 Team Lab commits were pushed to GitHub from elsewhere and never pulled locally. weekly_update.py now merges origin and retries on a rejected push (generated-file conflicts keep the local build).  (2026-10-11)
 - ✅ **Worked** — WhoScored pipeline fully recovered for 2026-27: four --redo-partial passes today (21 -> 15 -> 4 -> 1 -> 0 partial matches) via three scraper.py fixes -- (1) connection-reset retry with driver recreation in both whoscored_search_match_id and whoscored_fetch_match, (2) accent-folded + prefix-stripped team-name matching (_ws_team_key, ported from scrape_whoscored.py's proven _key()), (3) treating plain read-timeouts as retriable alongside connection resets. Verified clean with 'py laliga/backfill.py --season 2026-27 --redo-partial' reporting 'Backfill 2026-27: 0 match(es) to scrape (of 50 finished). Backfill done: 0 ok, 0 failed.' with no partial-matches line at all. Ran the full local rebuild chain by hand afterward (render_missing, build_match_details, build_players, build_database, build_shots, build_data, build_player_lab, build_split last) -- matched backfill.py's own automatic rebuild hash exactly (v=aa30b627de), confirming nothing was stale. Spot-verified in a live local server: dashboard shows '50 MATCHES PLAYED · 50 WITH XG', and the Match Centre for a recovered match (5868014, Deportivo A Coruna vs Elche) renders full lineups/pass-network/dribbles/goal-replays with 'Combined from 3 sources: FotMob . WhoScored . Understat'. Per this session's explicit user instruction, changes were committed locally (5 commits) but NOT pushed to origin/main -- that is left for the user to do themselves.  (2026-09-14)
@@ -209,6 +212,7 @@ the other, so when you add an entry here, consider adding it there too.
 <!-- progress:scrapes -->
 | When | Season | Trigger | Target | Result | Took | Notes |
 |---|---|---|---|---|---|---|
+| 2026-12-06 04:11 | 2026-27 | backfill.py | 8 match(es) | ✅ 8 saved | 27m 49s | — |
 | 2026-12-05 20:12 | 2026-27 | backfill.py | 0 match(es) | ⚠️ no data | 2s | — |
 | 2026-12-05 19:57 | 2026-27 | backfill.py | 0 match(es) | ⚠️ no data | 2s | — |
 | 2026-12-05 18:42 | 2026-27 | backfill.py | 0 match(es) | ⚠️ no data | 2s | — |

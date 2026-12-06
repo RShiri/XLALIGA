@@ -819,9 +819,10 @@ RESULT_MARGIN = timedelta(hours=3)
 OVERDUE_LOOKBACK = timedelta(days=21)
 OVERDUE_RC = 3
 ESPN_URL = ("https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/scoreboard"
-            "?dates={start}-{end}&limit=200")
+            "?dates={day}&limit=100")
 _NAME_NOISE = {"cf", "fc", "ud", "cd", "rcd", "sd", "rc", "ca", "sad", "club", "de", "la", "el",
                "deportivo", "balompie"}
+_NAME_ALIASES = {"deportivo": {"coruna"}}
 
 
 def _name_tokens(name: str) -> set:
@@ -831,7 +832,8 @@ def _name_tokens(name: str) -> set:
     toks = {t for t in plain.split() if len(t) > 1 and t not in _NAME_NOISE}
     # "Athletic Bilbao" / "Athletic Club" and "Atlético" / "Atletico de Madrid" collapse anyway;
     # keep "real" (see CLAUDE.md: stripping it scrambles the two Madrid clubs).
-    return toks or {plain.strip()}
+    # ESPN calls Deportivo de La Coruña just "Deportivo" (Alavés is "Alavés" there).
+    return toks or _NAME_ALIASES.get(plain.strip()) or {plain.strip()}
 
 
 def _name_sim(a: str, b: str) -> float:
@@ -865,11 +867,18 @@ def fill_from_espn(matches: "list[dict]", verbose: bool = True) -> int:
     due = overdue_matches(matches)
     if not due:
         return 0
-    days = [datetime.fromisoformat(m["kickoff_utc"]).date() for m in due]
-    url = ESPN_URL.format(start=f"{min(days) - timedelta(days=1):%Y%m%d}",
-                          end=f"{max(days) + timedelta(days=1):%Y%m%d}")
-    data = _fetch_json(url, retries=2)
-    events = (data.get("events") or []) if isinstance(data, dict) else []
+    # One request per day: the scoreboard answers 400 to a "dates=A-B" range (checked Dec 2026).
+    want = set()
+    for m in due:
+        d = datetime.fromisoformat(m["kickoff_utc"]).date()
+        want.update({d - timedelta(days=1), d, d + timedelta(days=1)})
+    events, seen = [], set()
+    for day in sorted(want):
+        data = _fetch_json(ESPN_URL.format(day=f"{day:%Y%m%d}"), retries=2)
+        for ev in ((data.get("events") or []) if isinstance(data, dict) else []):
+            if ev.get("id") not in seen:
+                seen.add(ev.get("id"))
+                events.append(ev)
     if verbose:
         print(f"\n{len(due)} fixture(s) past kick-off with no result from FotMob; "
               f"asking ESPN ({len(events)} event(s) in that window) …")
