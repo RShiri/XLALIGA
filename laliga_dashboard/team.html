@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#0c0d10" />
+<title>Team page · La Liga Dashboard</title>
+<link rel="stylesheet" href="https://rshiri.github.io/assets/brand/brand.css" />
+<script src="https://rshiri.github.io/assets/brand/brand.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Barlow:wght@400;500;600;700&display=swap" />
+<link rel="stylesheet" href="styles.css?v=84145ce5a4" />
+<link rel="stylesheet" href="portfolio-theme.css?v=84145ce5a4" />
+<link rel="stylesheet" href="team.css?v=84145ce5a4" />
+<script src="portfolio-content.js?v=84145ce5a4"></script>
+</head>
+<body class="laliga">
+<header class="site">
+  <div class="header-inner">
+    <div class="brand">
+      <h1 class="title"><a href="index.html" class="tp-home">La<span>Liga</span></a></h1>
+      <div class="sub" data-he="דף קבוצה">Team page</div>
+    </div>
+    <div class="header-right">
+      <a class="tp-back" id="tpBack" href="index.html#2026-27/teams" data-he="→ כל הקבוצות">← All teams</a>
+      <label class="season-pick"><span data-he="קבוצה">Team</span> <select id="teamSel"></select></label>
+      <label class="season-pick"><span data-he="עונה">Season</span> <select id="seasonSel"></select></label>
+    </div>
+  </div>
+</header>
+
+<main class="tp">
+  <section class="tp-hero" id="tpHero"></section>
+
+  <h2 class="tp-h" data-he="דוח סקאוטינג">Scouting report</h2>
+  <p class="hint" data-he-html="נכתב אוטומטית: כל מדד מדורג מול 19 הקבוצות האחרות. <b>חוזקות</b> הן מדדים שבהם הקבוצה בין 3 הטובות בליגה, ו<b>חולשות</b> הן מדדים שבהם היא בין 3 החלשות.">Written automatically: every metric is ranked against the other 19 clubs. <b>Strengths</b> are where the club is top 3 in the league, <b>weaknesses</b> where it is bottom 3.</p>
+  <div class="tp-report" id="tpReport"></div>
+
+  <div class="tp-grid2">
+    <div>
+      <h2 class="tp-h" data-he="הרכב משוער">Probable XI</h2>
+      <p class="hint" data-he-html="המערך הנפוץ ביותר בהרכבי הפתיחה, וכל עמדה מאוישת בשחקן שפתח בה הכי הרבה פעמים. המערך נגזר מעמדות הפתיחה ב־WhoScored.">The most used starting shape, each slot filled by the player who started there most often. Shapes are read from WhoScored's starting positions.</p>
+      <div class="card tp-pitch-card"><div id="tpXI"></div></div>
+      <div id="tpShapes" class="tp-shapes"></div>
+    </div>
+    <div>
+      <h2 class="tp-h" data-he="השחקנים שפותחים הכי הרבה">Most used starters</h2>
+      <div class="card" style="padding:0;overflow:hidden"><div class="table-scroll"><div id="tpStarters"></div></div></div>
+    </div>
+  </div>
+
+  <h2 class="tp-h" data-he="מאיפה סופגים שערים">Where they concede</h2>
+  <p class="hint" data-he-html="כל נקודה היא בעיטה של היריבה. הנקודות הבהירות הן שערים. השער של הקבוצה נמצא למעלה, והתמונה היא מנקודת המבט של הבועט.">Every dot is an opponent's shot; the bright ones are goals. The club's own goal is at the top, seen from the shooter's side.</p>
+  <div class="tp-grid2">
+    <div class="card tp-pitch-card"><div id="tpConcededMap"></div></div>
+    <div id="tpConcededSum"></div>
+  </div>
+
+  <h2 class="tp-h" data-he="מאיפה כובשים">Where they score</h2>
+  <div class="tp-grid2">
+    <div class="card tp-pitch-card"><div id="tpScoredMap"></div></div>
+    <div id="tpScoredSum"></div>
+  </div>
+
+  <h2 class="tp-h" data-he="אגפים">Flanks</h2>
+  <p class="hint" data-he-html="מסירות מוצלחות שנכנסות לשליש האחרון, לפי האגף שבו הן מסתיימות. ההתקפה מוצגת מנקודת המבט של הקבוצה, וכך גם ההגנה: <b>ימין</b> הוא תמיד הימין של הקבוצה עצמה. הקו הדק מסמן את ממוצע הליגה.">Completed passes into the final third, by the flank they end on. Both are shown in the club's own frame: <b>right</b> is always the club's own right. The thin mark is the league average.</p>
+  <div class="tp-grid2" id="tpFlanks"></div>
+
+  <h2 class="tp-h" data-he="דקות חזקות וחלשות">Strong and weak minutes</h2>
+  <p class="hint" data-he-html="שערים שכבשה וספגה בכל רבע שעה, בסך הכול לעונה, לצד ממוצע הליגה לקבוצה. הדקות של WhoScored ממשיכות לרוץ בתוספת הזמן (45+2 נרשם כ־47), כך שגבולות המחציות מקורבים.">Goals scored and conceded in each quarter-hour, season totals, against the league average per club. WhoScored minutes run on through stoppage time (45+2 is logged as 47), so the half-time boundary is approximate.</p>
+  <div class="card" id="tpTiming"></div>
+  <div id="tpState" class="tp-state"></div>
+
+</main>
+<div id="tooltip" class="tooltip"></div>
+<footer class="site-foot"><span id="footNote"></span></footer>
+
+<script src="data/index.js?v=54069aac82"></script>
+<script src="team.js?v=84145ce5a4"></script>
+</body>
+</html>

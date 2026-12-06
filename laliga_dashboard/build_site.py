@@ -26,6 +26,7 @@ import build_players
 import build_database
 import build_shots
 import build_player_lab
+import build_team_pages
 import build_split
 
 MATCH_DIR = os.path.join(ROOT, "laliga", "matches")
@@ -38,6 +39,7 @@ def build_once():
     build_players.main()
     build_shots.main()
     build_player_lab.main()
+    build_team_pages.main()      # needs data.js (build_data) + matches_detail
     build_database.main()
     build_split.main()   # per-season bundles the site actually loads
     print(f"Site rebuilt in {time.time() - t0:.1f}s")

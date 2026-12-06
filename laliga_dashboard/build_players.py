@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
-from build_match_details import norm, _match_extras, _player_rating, is_match_file
+from build_match_details import norm, team_name, _match_extras, _player_rating, is_match_file
 from xg_model import (ascii_name, SHOT_TYPES, shot_xg, match_xg_by_event,
                       match_xgot_by_event, is_shootout, player_xa_from_events)
 
@@ -403,7 +403,7 @@ def aggregate(match_dir=MATCH_DIR):
         xa_map = player_xa_from_events(d)
         photo_lookup = _fotmob_photo_lookup(d)
         for side in ("home", "away"):
-            team = norm(d[side].get("name", ""))
+            team = team_name(mid, side, d[side].get("name", ""))
             for p in d[side].get("players", []):
                 pid = p.get("playerId")
                 stats = p.get("stats") or {}
@@ -512,8 +512,9 @@ def per_match_rows(match_dir=MATCH_DIR):
         xa_map = player_xa_from_events(d)
         date = d.get("meta", {}).get("date", "") or mid[:10].replace("_", "-")
         for side in ("home", "away"):
-            team = norm(d[side].get("name", ""))
-            opp = norm(d["away" if side == "home" else "home"].get("name", ""))
+            other = "away" if side == "home" else "home"
+            team = team_name(mid, side, d[side].get("name", ""))
+            opp = team_name(mid, other, d[other].get("name", ""))
             for p in d[side].get("players", []):
                 pid = p.get("playerId")
                 stats = p.get("stats") or {}

@@ -60,7 +60,9 @@ def _get(url: str):
         return json.loads(body.decode("utf-8", "replace"))
     except (OSError, ValueError) as exc:
         print(f"  ! {url}: {exc}")
-        return None
+    # 401 without a signed x-mas header: the match page embeds the same payload.
+    from fotmob_pages import fetch_via_page
+    return fetch_via_page(url, verbose=False)
 
 
 def _number(value):

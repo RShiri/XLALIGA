@@ -314,6 +314,23 @@
       return '<span class="fd f-' + r + '" title="' + r + '">' + r + "</span>";
     }).join("") + "</span>";
   }
+  /* ---- Teams: one card per club, each opening its team page (team.html, build_team_pages.py) ---- */
+  function teamPageUrl(team) { return "team.html#" + encodeURIComponent(season) + "/" + encodeURIComponent(team); }
+  function renderTeams() {
+    var host = document.getElementById("teamsGrid");
+    if (!host) return;
+    var rows = (D.standings || []).slice();
+    if (!rows.length) { host.innerHTML = emptyHtml("No clubs yet this season", "", "עדיין אין קבוצות בעונה הזו", ""); return; }
+    host.innerHTML = rows.map(function (r) {
+      return '<a class="team-card" href="' + teamPageUrl(r.team) + '">' +
+        '<span class="tc-rank">' + r.rank + "</span>" + logoImg(r.team, "tc-crest") +
+        '<span class="tc-name">' + esc(r.team) + "</span>" +
+        '<span class="tc-line"><b>' + r.Pts + "</b> <span data-he=\"נק׳\">pts</span> · " + r.W + "-" + r.D + "-" + r.L +
+        " · " + r.GF + ":" + r.GA + "</span>" +
+        '<span class="tc-go" data-he="לדף הקבוצה ←">Team page →</span></a>';
+    }).join("");
+  }
+
   function renderStandings() {
     var host = document.getElementById("standings");
     var rows = D.standings || [];
@@ -322,7 +339,7 @@
     var body = rows.map(function (r) {
       return '<tr class="' + zoneOf(r.rank, total) + '">' +
         '<td class="pos">' + r.rank + "</td>" +
-        '<td class="team"><div class="team-cell">' + logoImg(r.team) + '<span class="nm">' + esc(r.team) + "</span></div></td>" +
+        '<td class="team"><a class="team-cell team-link" href="' + teamPageUrl(r.team) + '">' + logoImg(r.team) + '<span class="nm">' + esc(r.team) + "</span></a></td>" +
         "<td>" + r.P + "</td><td>" + r.W + "</td><td>" + r.D + "</td><td>" + r.L + "</td>" +
         "<td>" + r.GF + "</td><td>" + r.GA + "</td><td>" + (r.GD > 0 ? "+" + r.GD : r.GD) + "</td>" +
         '<td class="pts">' + r.Pts + "</td>" +
@@ -1637,6 +1654,73 @@
       });
     });
   }
+  /* ---- Team Lab: goals per quarter-hour, every club (from m.gt). The same buckets feed the
+     "strong and weak minutes" chart on each team page (team.js). ---- */
+  var GT_BUCKETS = ["1-15", "16-30", "31-45", "46-60", "61-75", "76-90+"];
+  var gtSort = { mode: "for", key: "total", dir: -1 };
+  function renderGoalTimingTable() {
+    var host = document.getElementById("gtTable");
+    if (!host) return;
+    var T = {};
+    (D.matches || []).forEach(function (m) {
+      if (!m.played || !m.gt) return;
+      [m.home, m.away].forEach(function (t) { (T[t] = T[t] || { team: t, mp: 0, f: [0, 0, 0, 0, 0, 0], a: [0, 0, 0, 0, 0, 0] }).mp++; });
+      m.gt.g.forEach(function (ev) {
+        var b = Math.max(0, Math.min(5, Math.floor((Math.max(1, ev[0]) - 1) / 15)));
+        T[ev[1] === 0 ? m.home : m.away].f[b]++;
+        T[ev[1] === 0 ? m.away : m.home].a[b]++;
+      });
+    });
+    var rows = Object.keys(T).map(function (t) {
+      var r = T[t], v = gtSort.mode === "for" ? r.f : gtSort.mode === "against" ? r.a : r.f.map(function (x, i) { return x - r.a[i]; });
+      var o = { team: t, mp: r.mp, v: v, total: v.reduce(function (s, x) { return s + x; }, 0) };
+      v.forEach(function (x, i) { o["b" + i] = x; });
+      return o;
+    });
+    if (!rows.length) {
+      host.innerHTML = emptyHtml("No goal timelines for this season yet", "They fill in as matches are deep-scraped.",
+        "עדיין אין רצפי שערים לעונה הזו", "הם יתמלאו כשהמשחקים ייסרקו לעומק.");
+      return;
+    }
+    rows.sort(function (a, b) {
+      return gtSort.key === "team" ? gtSort.dir * a.team.localeCompare(b.team) : gtSort.dir * (a[gtSort.key] - b[gtSort.key]) || a.team.localeCompare(b.team);
+    });
+    var mx = Math.max.apply(null, [].concat.apply([], rows.map(function (r) { return r.v.map(Math.abs); }))) || 1;
+    var cols = [["team", "Team", "קבוצה"], ["mp", "MP", "מש׳"]].concat(GT_BUCKETS.map(function (b, i) { return ["b" + i, b + "′", b + "′"]; }), [["total", "Total", "סה״כ"]]);
+    var head = "<th>#</th>" + cols.map(function (c) {
+      var arr = gtSort.key === c[0] ? (gtSort.dir < 0 ? " ▼" : " ▲") : "";
+      return '<th class="' + (c[0] === "team" ? "team" : "") + '" data-k="' + c[0] + '"><span data-he="' + esc(c[2]) + '">' + c[1] + '</span><span class="arr">' + arr + "</span></th>";
+    }).join("");
+    function shade(x) {
+      var neg = gtSort.mode === "against" || (gtSort.mode === "net" && x < 0);
+      return "background:" + (neg ? "rgba(255,42,77," : "rgba(215,255,58,") + (0.06 + Math.abs(x) / mx * 0.5).toFixed(2) + ")";
+    }
+    function sgn(x) { return gtSort.mode === "net" && x > 0 ? "+" + x : String(x); }
+    var body = rows.map(function (r, i) {
+      return "<tr><td class='pos'>" + (i + 1) + "</td>" +
+        '<td class="team"><a class="team-cell team-link" href="' + teamPageUrl(r.team) + '">' + logoImg(r.team) + '<span class="nm">' + esc(r.team) + "</span></a></td>" +
+        "<td>" + r.mp + "</td>" + r.v.map(function (x) { return "<td class='gt-cell' style='" + shade(x) + "'>" + sgn(x) + "</td>"; }).join("") +
+        "<td class='pts'>" + sgn(r.total) + "</td></tr>";
+    }).join("");
+    host.innerHTML = "<table class='rank gt'><thead><tr>" + head + "</tr></thead><tbody>" + body + "</tbody></table>";
+    host.querySelectorAll("th[data-k]").forEach(function (th) {
+      th.addEventListener("click", function () {
+        var k = th.dataset.k;
+        if (gtSort.key === k) gtSort.dir *= -1; else { gtSort.key = k; gtSort.dir = k === "team" ? 1 : -1; }
+        renderGoalTimingTable();
+      });
+    });
+  }
+  function wireGoalTimingMode() {
+    var btns = document.querySelectorAll("#gtMode .seg-btn");
+    btns.forEach(function (b) {
+      b.addEventListener("click", function () {
+        btns.forEach(function (x) { x.classList.toggle("active", x === b); });
+        gtSort.mode = b.dataset.m; gtSort.key = "total"; gtSort.dir = b.dataset.m === "against" ? 1 : -1;
+        renderGoalTimingTable();
+      });
+    });
+  }
   /* Box-entry quadrant chart: made/g (x) vs allowed/g (y, flipped so "allows few" is up). Dashed
      lines at the league average split it into four styles; each club is drawn as its crest. */
   function renderBoxScatter(rows) {
@@ -1914,6 +1998,7 @@
     renderDistanceTable();
     renderBoxTable();
     renderGameStateTable();
+    renderGoalTimingTable();
     var setHTML = function (id, h) { var e = document.getElementById(id); if (e) e.innerHTML = h; };
     var mapsHost = document.getElementById("tlMaps");
     if (!SHOTS.length) {
@@ -2286,6 +2371,7 @@
     PLAYERS = PLAYERS_ALL[season] || [];
     renderOverview();
     renderStandings();
+    renderTeams();
     populateMatchdayFilter();
     renderMatches();
     renderPlayers();
@@ -2774,6 +2860,7 @@
       }).join("");
       sel.addEventListener("change", function () { season = sel.value; writeUrlState(); loadSeason(season, renderAll); });
     }
+    wireGoalTimingMode();
     // match filters
     mSearch = document.getElementById("mSearch");
     mStatus = document.getElementById("mStatus");

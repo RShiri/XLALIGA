@@ -53,6 +53,7 @@ window.RS_I18N = {
 "Link copied": "הקישור הועתק",
 "Copy a link that opens this player": "העתקת קישור שפותח את השחקן הזה",
 "Team Lab": "מעבדת קבוצות",
+"Teams": "קבוצות",
 "Player Lab": "מעבדת שחקנים",
 "xG Analysis": "ניתוח xG",
 "Data": "נתונים",

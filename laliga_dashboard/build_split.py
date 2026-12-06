@@ -62,8 +62,8 @@ def _dump(obj):
 # <link>/<script src>. Versioned together as one hash — they're edited together in practice,
 # and a single shared query string keeps this simple.
 ASSET_FILES = ["styles.css", "app.js", "control.js", "match.css", "match.js", "match_export.js",
-               "portfolio-theme.css", "portfolio-content.js"]
-HTML_FILES = ["index.html", "match.html"]
+               "team.css", "team.js", "portfolio-theme.css", "portfolio-content.js"]
+HTML_FILES = ["index.html", "match.html", "team.html"]
 
 
 def _asset_version():
@@ -122,6 +122,12 @@ def main():
             fh.write(bundle)
         digest.update(bundle.encode("utf-8"))
         written.append((key, os.path.getsize(path)))
+        # team_pages/<season>.js (build_team_pages.py) is fetched with the same ?v=, so a change
+        # there must move the version too.
+        tp = os.path.join(HERE, "team_pages", key + ".js")
+        if os.path.exists(tp):
+            with open(tp, "rb") as fh:
+                digest.update(fh.read())
 
     index = {
         "generated": data.get("generated", ""),

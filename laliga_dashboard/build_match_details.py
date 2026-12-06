@@ -56,6 +56,52 @@ def norm(name):
     return NAME_MAP.get(name, name)
 
 
+# Team names must match the schedule spine (laliga/schedules/SCHEDULE_<season>.json):
+# WhoScored spells some clubs with accents ("Atlético Madrid") where the schedule doesn't,
+# or vice versa, and a raw file's spelling depends on which scraper saved it. Mixed
+# spellings split a club in two in the Team Lab / Player Lab, so every builder takes the
+# schedule's name for the match (by FotMob id), else an accent-folded match to a schedule name.
+SCHEDULE_DIR = os.path.join(ROOT, "laliga", "schedules")
+_SCHED = None  # (fotmob_id -> (home, away), folded name -> schedule name)
+
+
+def _fold(name):
+    import unicodedata
+    s = unicodedata.normalize("NFKD", name or "").encode("ascii", "ignore").decode().lower()
+    return _re.sub(r"[^a-z0-9]", "", s)   # keeps "real": never collapse the two Madrid clubs
+
+
+def _schedule_names():
+    global _SCHED
+    if _SCHED is None:
+        by_id, by_fold = {}, {}
+        for path in sorted(glob.glob(os.path.join(SCHEDULE_DIR, "SCHEDULE_*.json"))):  # newest last wins
+            try:
+                with open(path, encoding="utf-8") as fh:
+                    matches = json.load(fh).get("matches", [])
+            except (OSError, ValueError, AttributeError):
+                continue
+            for m in matches:
+                h, a = m.get("home"), m.get("away")
+                if m.get("fotmob_id") is not None and h and a:
+                    by_id[str(m["fotmob_id"])] = (h, a)
+                for n in (h, a):
+                    if n:
+                        by_fold[_fold(n)] = n
+        _SCHED = (by_id, by_fold)
+    return _SCHED
+
+
+def team_name(match_id, side, raw_name):
+    """Canonical (schedule) name for one side of a match. ``side`` is "home"/"away"."""
+    by_id, by_fold = _schedule_names()
+    pair = by_id.get(str(match_id)) if match_id is not None else None
+    if pair and _fold(pair[0 if side == "home" else 1]) == _fold(raw_name):
+        return pair[0 if side == "home" else 1]
+    name = norm(raw_name)
+    return by_fold.get(_fold(name), name)
+
+
 def _team_color(name):
     try:
         from laliga.team_colors import get_team_colors
@@ -577,6 +623,8 @@ def write_detail(match_data, match_id=None):
     os.makedirs(OUT_DIR, exist_ok=True)
     detail = extract(match_data)
     detail["id"] = match_id
+    for side in ("home", "away"):
+        detail[side]["name"] = team_name(match_id, side, detail[side]["raw"])
     detail["png"] = find_png(match_id)
     detail["heat"] = _player_heat(match_data)
     extra = _match_extra(match_id)
