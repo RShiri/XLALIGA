@@ -37,7 +37,9 @@ LOG_FILE = STATE_DIR / "auto_update.log"
 # Kickoff + this before a match is worth looking for (same margin the per-fixture tasks used).
 FINISH_MARGIN = timedelta(hours=3)
 # A match still not "finished" this long after kickoff is postponed, or a placeholder date.
-STALE_AFTER = timedelta(hours=72)
+# Was 72h: when FotMob stopped updating (Nov 30 2026) a whole matchday aged out of the due list
+# before anyone noticed. A week keeps retrying (with the backoff below) through a feed outage.
+STALE_AFTER = timedelta(days=7)
 # Same due list as the previous run means it achieved nothing (WhoScored down, unscrapable
 # match). Back off, since every run also commits and pushes its refreshed schedule.
 BACKOFF_FIRST = timedelta(minutes=30)
