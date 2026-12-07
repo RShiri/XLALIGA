@@ -9,7 +9,7 @@
   window.LL_DATA = window.LL_DATA || { seasons: {} };
   window.LL_TEAMPAGE = window.LL_TEAMPAGE || {};
   var tooltip = document.getElementById("tooltip");
-  var season, D, TP, ALL = [], POOL = [], group = "all", minsSel = "auto", pcX = "npxg", pcY = "xa", cur = null, vsA = null, vsB = null, vsScale = "auto", simScope = "pos";
+  var season, D, TP, ALL = [], POOL = [], group = "all", minsSel = "auto", pcX = "npxg", pcY = "xa", cur = null, vsA = null, vsB = null, vsScale = "auto", simScope = "pos", boardK = null, boardScope = "pos";
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function bi(en, he, tag) { tag = tag || "span"; return "<" + tag + ' data-he="' + esc(he) + '">' + esc(en) + "</" + tag + ">"; }
@@ -203,9 +203,9 @@
     ks.forEach(function (k, i) {
       var a0 = i * step - Math.PI / 2 + gap, a1 = (i + 1) * step - Math.PI / 2 - gap, am = (a0 + a1) / 2;
       var pc = p.pct[k] == null ? null : p.pct[k], col = CCOL[M[k].c];
-      var tip = esc(lab(k) + ": " + (pc == null ? "–" : fmt(k, v(p, k)) + (M[k].p90 ? " / 90" : "") + " · " + (he() ? "אחוזון " : "percentile ") + pc));
-      g += "<path class='pz-track' d='" + sector(a0, a1, r0, R) + "' data-tip='" + tip + "'/>";
-      if (pc != null) g += "<path class='pz-wedge' d='" + sector(a0, a1, r0, Math.max(r0 + 3, rr(pc))) + "' fill='" + col + "' data-tip='" + tip + "'/>";
+      var tip = esc(lab(k) + ": " + (pc == null ? "–" : fmt(k, v(p, k)) + (M[k].p90 ? " / 90" : "") + " · " + (he() ? "אחוזון " : "percentile ") + pc) + (he() ? " · לחיצה: המובילים במדד" : " · click for the top players"));
+      g += "<path class='pz-track' data-k='" + k + "' d='" + sector(a0, a1, r0, R) + "' data-tip='" + tip + "'/>";
+      if (pc != null) g += "<path class='pz-wedge' data-k='" + k + "' d='" + sector(a0, a1, r0, Math.max(r0 + 3, rr(pc))) + "' fill='" + col + "' data-tip='" + tip + "'/>";
       // value: inside the wedge end when there is room, else just past it in the wedge colour
       if (pc != null) {
         // long wedge: number inside its end; short wedge: a badge in the wedge colour sitting on its end, so it stays attached
@@ -219,7 +219,7 @@
             "<text x='" + bx.toFixed(1) + "' y='" + by.toFixed(1) + "' class='pz-val'>" + pc + "</text>";
         }
       }
-      labs.push({ lines: wrap(PZ_LAB[k] ? (he() ? PZ_LAB[k][1] : PZ_LAB[k][0]) : lab(k)), am: am, right: Math.cos(am) >= 0 });
+      labs.push({ k: k, lines: wrap(PZ_LAB[k] ? (he() ? PZ_LAB[k][1] : PZ_LAB[k][0]) : lab(k)), am: am, right: Math.cos(am) >= 0 });
     });
     // rings at 50 and 100 on top of the wedges, centre hole
     g += "<circle cx='" + cx + "' cy='" + cy + "' r='" + rr(50) + "' class='pz-ring mid'/><circle cx='" + cx + "' cy='" + cy + "' r='" + R + "' class='pz-ring'/>";
@@ -235,7 +235,7 @@
       }
       L.forEach(function (o) {
         o.lines.forEach(function (t, li) {
-          g += "<text x='" + o.x.toFixed(1) + "' y='" + (o.y + (li - (o.lines.length - 1) / 2) * LH).toFixed(1) + "' class='pz-lab' text-anchor='" + (side ? "start" : "end") + "'>" + esc(t) + "</text>";
+          g += "<text x='" + o.x.toFixed(1) + "' y='" + (o.y + (li - (o.lines.length - 1) / 2) * LH).toFixed(1) + "' class='pz-lab' data-k='" + o.k + "' text-anchor='" + (side ? "start" : "end") + "'>" + esc(t) + "</text>";
         });
       });
     });
@@ -265,10 +265,51 @@
       "<p class='tp-note'>" + (scope === "any"
         ? bi("Players from other positions with the closest profile, with every outfield player as the yardstick: a full-back who plays like a midfielder, a midfielder who defends like a centre-back.",
              "שחקנים מעמדות אחרות עם הפרופיל הכי קרוב, כשכל שחקני השדה הם קנה המידה: מגן שמשחק כמו קשר, קשר שמגן כמו בלם.")
-        : bi("Similarity = how close the two percentile profiles are (100 = identical).", "דמיון = כמה פרופילי האחוזונים קרובים (100 = זהים).")) + "</p></div></div>";
+        : bi("Similarity = how close the two percentile profiles are (100 = identical).", "דמיון = כמה פרופילי האחוזונים קרובים (100 = זהים).")) + "</p></div></div>" +
+      "<div class='pc-board' id='pcBoard'>" + (boardK ? "" : "<p class='pc-hint'>" + bi("Click any wedge or stat name to see the league's top players in it.", "לחיצה על פלח או על שם מדד מציגה את השחקנים המובילים בליגה במדד הזה.") + "</p>") + "</div>";
     host.querySelectorAll(".pc-sim").forEach(function (b) { b.addEventListener("click", function () { select(find(b.getAttribute("data-k"))); }); });
     host.querySelectorAll(".pc-scope .seg-btn").forEach(function (b) { b.addEventListener("click", function () { simScope = b.getAttribute("data-s"); renderProfile(); }); });
+    host.querySelector(".pc-pizza").addEventListener("click", function (e) {
+      var t = e.target.closest("[data-k]"); if (!t) return;
+      boardK = t.getAttribute("data-k"); renderBoard(true);
+    });
+    if (boardK) renderBoard(false);
   }
+
+  /* leaderboard for one stat: opened by clicking a wedge or its label */
+  function renderBoard(scroll) {
+    var host = document.getElementById("pcBoard"), p = cur, k = boardK;
+    if (!host || !p || !k || !M[k]) return;
+    var gk = k === "saves" || p.grp === "GK";
+    var scope = gk ? "pos" : boardScope, F = scope === "all" ? "pctAll" : "pct";
+    var list = POOL.filter(function (q) { return v(q, k) != null && (scope === "all" ? q.grp !== "GK" : q.grp === p.grp); })
+      .sort(function (a, b) { return (v(b, k) - v(a, k)) * M[k].dir || b.mins - a.mins; });
+    var at = list.indexOf(p), top = list.slice(0, 10), max = Math.max.apply(null, list.map(function (q) { return Math.abs(v(q, k)); })) || 1;
+    function row(q, i) {
+      var val = v(q, k), w = M[k].dir > 0 ? Math.abs(val) / max * 100 : (q[F][k] || 0);
+      return "<button class='pc-brow" + (q === p ? " me" : "") + "' data-k='" + esc(key(q)) + "'><span class='pc-rank'>" + (i + 1) + "</span>" +
+        (crestUrl(q.team) ? "<img src='" + esc(crestUrl(q.team)) + "' width='18' height='18' alt=''>" : "<i></i>") +
+        "<span class='pc-bname'><b>" + esc(q.name) + "</b><em>" + esc(q.team) + " · " + esc(q.code) + " · " + q.mins + "′</em></span>" +
+        "<span class='pc-bbar'><i style='width:" + Math.max(2, w).toFixed(1) + "%;background:" + CCOL[M[k].c] + "'></i></span>" +
+        "<b class='pc-bval'>" + fmt(k, val) + "</b><span class='pc-bpct'>" + (q[F][k] != null ? q[F][k] : "–") + "</span></button>";
+    }
+    var rows = top.map(row).join("");
+    if (at >= 10) rows += "<div class='pc-bgap'>…</div>" + row(p, at);
+    var grp = GROUPS.filter(function (g) { return g[0] === p.grp; })[0] || ["", p.grp, p.grp];
+    var scopes = gk ? "" : "<div class='seg' role='group'>" + [["pos", grp[1], grp[2]], ["all", "All outfield players", "כל שחקני השדה"]].map(function (o) {
+      return "<button class='seg-btn" + (scope === o[0] ? " active" : "") + "' data-b='" + o[0] + "'>" + bi(o[1], o[2]) + "</button>"; }).join("") + "</div>";
+    host.innerHTML = "<div class='pc-bhead'><div class='tp-h4'>" + bi("Top players · ", "המובילים · ") + bi(M[k].en, M[k].he) + (M[k].p90 ? bi(" per 90", " ל־90") : "") +
+      (M[k].dir < 0 ? bi(" (fewer is better)", " (פחות זה טוב)") : "") + "</div>" + scopes +
+      "<button class='seg-btn pc-bclose' aria-label='Close'>×</button></div>" +
+      "<div class='pc-bcols'><span></span><span></span><span></span><span></span><span>" + bi(M[k].p90 ? "/ 90" : "value", M[k].p90 ? "ל־90" : "ערך") + "</span><span>" + bi("pct", "אחוזון") + "</span></div>" +
+      rows + "<p class='tp-note'>" + bi(p.name + " is " + ordinal(at + 1) + " of " + list.length + ". Players with " + floor() + "+ minutes; click a name to open that profile.",
+        p.name + " במקום " + (at + 1) + " מתוך " + list.length + ". שחקנים עם " + floor() + "+ דקות; לחיצה על שם פותחת את הפרופיל.") + "</p>";
+    host.querySelectorAll(".pc-brow").forEach(function (b) { b.addEventListener("click", function () { var q = find(b.getAttribute("data-k")); if (q) { select(q); document.getElementById("pcProfile").scrollIntoView({ behavior: "smooth", block: "start" }); } }); });
+    host.querySelectorAll("[data-b]").forEach(function (b) { b.addEventListener("click", function () { boardScope = b.getAttribute("data-b"); renderBoard(false); }); });
+    host.querySelector(".pc-bclose").addEventListener("click", function () { boardK = null; renderProfile(); });
+    if (scroll) host.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  function ordinal(n) { var s2 = ["th", "st", "nd", "rd"], m = n % 100; return n + (s2[(m - 20) % 10] || s2[m] || s2[0]); }
   function grpName(g) { var o = GROUPS.filter(function (x) { return x[0] === g; })[0]; return o ? bi(o[1], o[2]) : g; }
 
   /* ---------- 3 · player v player ---------- */
