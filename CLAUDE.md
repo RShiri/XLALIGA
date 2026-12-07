@@ -218,6 +218,7 @@ XEPL keeps the same journal — a lesson in one repo usually applies to the othe
 - **Player comparison page (`player_compare.html` + `player_compare.js`, styles in `compare.css`)** — linked from the
   Players tab (`#playerCompareLink`) and the club comparison header; URL `player_compare.html#<season>/<Team @@ Player>`.
   Position group = the code the player started in most (`team_pages` `ppos`, fallback `p.pos`): GK / CB / FB / CM / AM+wingers / FW.
+  FWL/FWR (WhoScored's wide forwards in a 4-3-3) count as wingers, only FW as a striker.
   Percentiles are per group among players past the minutes floor (auto = 30% of the most minutes, 90..900). Player map
   scatter, percentile pizza + 6 most similar (distance between percentile vectors), player v player, best 5 per position.
   Each player also has `pctAll` (percentile v every outfield player): Player v player switches to it automatically when the
