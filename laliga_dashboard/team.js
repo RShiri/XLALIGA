@@ -353,6 +353,7 @@
     sumBlock("tpScoredSum", T.scoredSum, T.scored.length, leagueShares("scoredSum"), false);
     renderFlanks(); renderTiming();
     document.getElementById("tpBack").href = "index.html#" + encodeURIComponent(season) + "/teams";
+    document.getElementById("tpCompare").href = "compare.html#" + encodeURIComponent(season);
     document.getElementById("footNote").textContent = "Team page · season " + season + " · " + T.mp + " matches with event data · generated " + (IDX.generated || "");
   }
   function start() {
