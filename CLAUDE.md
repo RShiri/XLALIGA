@@ -220,6 +220,8 @@ XEPL keeps the same journal — a lesson in one repo usually applies to the othe
   Position group = the code the player started in most (`team_pages` `ppos`, fallback `p.pos`): GK / CB / FB / CM / AM+wingers / FW.
   Percentiles are per group among players past the minutes floor (auto = 30% of the most minutes, 90..900). Player map
   scatter, percentile pizza + 6 most similar (distance between percentile vectors), player v player, best 5 per position.
+  Each player also has `pctAll` (percentile v every outfield player): Player v player switches to it automatically when the
+  two are in different groups, and "Other positions" in the similar list uses it to find cross-position look-alikes.
 - **Style metrics come from the raw event files** (`style_metrics.py`, called per match by `build_team_pages.py`):
   block height (avg x of ball wins), high ball wins (x ≥ 62), counter-press (% of open-play losses won back within 5 s
   — counts only an explicit ball-winning action, so it runs low, ~9%), field tilt, possession (FotMob stat), long-ball %,

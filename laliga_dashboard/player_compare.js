@@ -9,7 +9,7 @@
   window.LL_DATA = window.LL_DATA || { seasons: {} };
   window.LL_TEAMPAGE = window.LL_TEAMPAGE || {};
   var tooltip = document.getElementById("tooltip");
-  var season, D, TP, ALL = [], POOL = [], group = "all", minsSel = "auto", pcX = "npxg", pcY = "xa", cur = null, vsA = null, vsB = null;
+  var season, D, TP, ALL = [], POOL = [], group = "all", minsSel = "auto", pcX = "npxg", pcY = "xa", cur = null, vsA = null, vsB = null, vsScale = "auto", simScope = "pos";
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function bi(en, he, tag) { tag = tag || "span"; return "<" + tag + ' data-he="' + esc(he) + '">' + esc(en) + "</" + tag + ">"; }
@@ -94,23 +94,27 @@
     var f = floor();
     POOL = ALL.filter(function (p) { return p.mins >= f && p.grp !== "?"; });
     // percentile of every pool player on every metric, within their own position group
+    // and (pctAll) against every outfield player, used when two positions are compared
     var by = {};
     POOL.forEach(function (p) { (by[p.grp] = by[p.grp] || []).push(p); });
-    POOL.forEach(function (p) { p.pct = {}; });
-    Object.keys(by).forEach(function (g) {
-      var grp = by[g];
+    POOL.forEach(function (p) { p.pct = {}; p.pctAll = {}; });
+    var OUT = POOL.filter(function (p) { return p.grp !== "GK"; });
+    rank(OUT, "pctAll", POOL);
+    Object.keys(by).forEach(function (g) { rank(by[g], "pct", by[g]); });
+    function rank(ref, field, targets) {
+      var grp = ref;
       MET.forEach(function (m) {
         var k = m[0], vals = grp.map(function (p) { return v(p, k); }).filter(function (x) { return x != null; }).sort(function (a, b) { return a - b; });
         if (!vals.length) return;
-        grp.forEach(function (p) {
+        targets.forEach(function (p) {
           var x = v(p, k); if (x == null) return;
           var below = 0, eq = 0;
           vals.forEach(function (y) { if (y < x) below++; else if (y === x) eq++; });
           var pc = (below + eq / 2) / vals.length * 100;
-          p.pct[k] = Math.round(M[k].dir > 0 ? pc : 100 - pc);
+          p[field][k] = Math.round(Math.min(100, Math.max(0, M[k].dir > 0 ? pc : 100 - pc)));
         });
       });
-    });
+    }
     document.getElementById("pcCount").textContent = (he() ? POOL.length + " שחקנים עם " + f + "+ דקות" : POOL.length + " players with " + f + "+ minutes");
     document.getElementById("pcList").innerHTML = POOL.slice().sort(function (a, b) { return a.name.localeCompare(b.name); })
       .map(function (p) { return "<option value='" + esc(p.name + " · " + p.team) + "'>"; }).join("");
@@ -170,11 +174,12 @@
   }
 
   /* ---------- 2 · profile ---------- */
-  function similar(p, n) {
-    var ks = metricsFor(p.grp);
-    return POOL.filter(function (q) { return q !== p && q.grp === p.grp; }).map(function (q) {
+  function similar(p, n, any) {
+    any = any && p.grp !== "GK";
+    var ks = metricsFor(p.grp), f = any ? "pctAll" : "pct";
+    return POOL.filter(function (q) { return q !== p && (any ? q.grp !== "GK" && q.grp !== p.grp : q.grp === p.grp); }).map(function (q) {
       var d = 0, c = 0;
-      ks.forEach(function (k) { if (p.pct[k] != null && q.pct[k] != null) { d += Math.pow(p.pct[k] - q.pct[k], 2); c++; } });
+      ks.forEach(function (k) { if (p[f][k] != null && q[f][k] != null) { d += Math.pow(p[f][k] - q[f][k], 2); c++; } });
       return { q: q, sim: c ? Math.max(0, 100 - Math.sqrt(d / c)) : 0 };
     }).sort(function (a, b) { return b.sim - a.sim; }).slice(0, n);
   }
@@ -242,24 +247,40 @@
       "</div><div class='pc-note'>" + (he() ? "מול " + (peers - 1) + " שחקנים באותה עמדה" : "against " + (peers - 1) + " players in the same position") + "</div></div></div>";
     var legend = "<div class='tp-legend'>" + Object.keys(CAT).filter(function (c) { return metricsFor(p.grp).some(function (k) { return M[k].c === c; }); })
       .map(function (c) { return "<span><i style='background:" + CCOL[c] + "'></i>" + bi(CAT[c][0], CAT[c][1]) + "</span>"; }).join("") + "</div>";
-    var sims = similar(p, 6).map(function (o) {
+    var anyOk = p.grp !== "GK", scope = anyOk ? simScope : "pos";
+    var scopeBtns = anyOk ? "<div class='seg pc-scope' role='group'>" + [["pos", "Same position", "אותה עמדה"], ["any", "Other positions", "עמדות אחרות"]].map(function (o) {
+      return "<button class='seg-btn" + (scope === o[0] ? " active" : "") + "' data-s='" + o[0] + "'>" + bi(o[1], o[2]) + "</button>"; }).join("") + "</div>" : "";
+    var sims = similar(p, 6, scope === "any").map(function (o) {
       return "<button class='pc-sim' data-k='" + esc(key(o.q)) + "'>" + (crestUrl(o.q.team) ? "<img src='" + esc(crestUrl(o.q.team)) + "' width='18' height='18' alt=''>" : "") +
-        "<span><b>" + esc(o.q.name) + "</b><em>" + esc(o.q.team) + " · " + esc(o.q.code) + "</em></span><i>" + Math.round(o.sim) + "%</i></button>";
+        "<span><b>" + esc(o.q.name) + "</b><em>" + esc(o.q.team) + " · " + esc(o.q.code) + (scope === "any" ? " · " + grpName(o.q.grp) : "") + "</em></span><i>" + Math.round(o.sim) + "%</i></button>";
     }).join("");
-    host.innerHTML = head + "<div class='pc-body'><div>" + pizza(p) + legend + "</div><div class='pc-sims'><div class='tp-h4'>" + bi("Most similar players", "השחקנים הכי דומים") + "</div>" + sims +
-      "<p class='tp-note'>" + bi("Similarity = how close the two percentile profiles are (100 = identical).", "דמיון = כמה פרופילי האחוזונים קרובים (100 = זהים).") + "</p></div></div>";
+    host.innerHTML = head + "<div class='pc-body'><div>" + pizza(p) + legend + "</div><div class='pc-sims'><div class='tp-h4'>" + bi("Most similar players", "השחקנים הכי דומים") + "</div>" + scopeBtns + sims +
+      "<p class='tp-note'>" + (scope === "any"
+        ? bi("Players from other positions with the closest profile, with every outfield player as the yardstick: a full-back who plays like a midfielder, a midfielder who defends like a centre-back.",
+             "שחקנים מעמדות אחרות עם הפרופיל הכי קרוב, כשכל שחקני השדה הם קנה המידה: מגן שמשחק כמו קשר, קשר שמגן כמו בלם.")
+        : bi("Similarity = how close the two percentile profiles are (100 = identical).", "דמיון = כמה פרופילי האחוזונים קרובים (100 = זהים).")) + "</p></div></div>";
     host.querySelectorAll(".pc-sim").forEach(function (b) { b.addEventListener("click", function () { select(find(b.getAttribute("data-k"))); }); });
+    host.querySelectorAll(".pc-scope .seg-btn").forEach(function (b) { b.addEventListener("click", function () { simScope = b.getAttribute("data-s"); renderProfile(); }); });
   }
+  function grpName(g) { var o = GROUPS.filter(function (x) { return x[0] === g; })[0]; return o ? bi(o[1], o[2]) : g; }
 
   /* ---------- 3 · player v player ---------- */
   function renderVs() {
     var host = document.getElementById("pcVs");
     if (!vsA || !vsB) { host.innerHTML = "<div class='empty'>" + bi("Pick two players", "בחר שני שחקנים") + "</div>"; return; }
     var ks = MET.map(function (m) { return m[0]; }).filter(function (k) { return k !== "saves" || (vsA.grp === "GK" && vsB.grp === "GK"); });
+    var cross = vsA.grp !== vsB.grp, sc = vsScale === "auto" ? (cross ? "all" : "pos") : vsScale, F = sc === "all" ? "pctAll" : "pct";
+    var scaleBar = "<div class='cmp-controls pc-vs-scale'><div class='seg' role='group'>" +
+      [["pos", "v own position", "מול העמדה של כל אחד"], ["all", "v all outfield players", "מול כל שחקני השדה"]].map(function (o) {
+        return "<button class='seg-btn" + (sc === o[0] ? " active" : "") + "' data-v='" + o[0] + "'>" + bi(o[1], o[2]) + "</button>"; }).join("") + "</div>" +
+      "<span class='pc-count'>" + (cross
+        ? bi("Different positions (" + vsA.code + " v " + vsB.code + "): bars use one yardstick, every outfield player, so they are comparable.",
+             "עמדות שונות (" + vsA.code + " מול " + vsB.code + "): הפסים לפי קנה מידה אחד, כל שחקני השדה, כך שאפשר להשוות ביניהם.")
+        : bi("Same position group.", "אותה קבוצת עמדות.")) + "</span></div>";
     var winsA = 0, winsB = 0, lastC = null, rows = "";
     ks.forEach(function (k) {
       if (M[k].c !== lastC) { lastC = M[k].c; rows += "<div class='vs-g'>" + bi(CAT[lastC][0], CAT[lastC][1]) + "</div>"; }
-      var a = v(vsA, k), b = v(vsB, k), pa = vsA.pct[k] || 0, pb = vsB.pct[k] || 0;
+      var a = v(vsA, k), b = v(vsB, k), pa = vsA[F][k] || 0, pb = vsB[F][k] || 0;
       var tie = fmt(k, a) === fmt(k, b), wa = !tie && (a - b) * M[k].dir > 0, wb = !tie && (b - a) * M[k].dir > 0;
       if (wa) winsA++; if (wb) winsB++;
       rows += "<div class='vs-row'><span class='vs-v a" + (wa ? " win" : "") + "'>" + fmt(k, a) + "</span>" +
@@ -272,7 +293,8 @@
       return "<div class='vs-team" + cls + "'>" + (p.photo ? "<img src='" + esc(p.photo) + "' width='44' height='44' alt='' class='pc-photo sm'>" : "") +
         "<div class='pc-vsn'><b>" + esc(p.name) + "</b><span>" + esc(p.team) + " · " + esc(p.code) + " · " + p.mins + "′ · " + w + " " + (he() ? "מדדים ביתרון" : "metrics ahead") + "</span></div></div>";
     }
-    host.innerHTML = "<div class='vs-head'>" + side(vsA, winsA, "") + "<div class='vs-mid'>" + bi("VS", "מול") + "</div>" + side(vsB, winsB, " b") + "</div><div class='vs-rows'>" + rows + "</div>";
+    host.innerHTML = scaleBar + "<div class='vs-head'>" + side(vsA, winsA, "") + "<div class='vs-mid'>" + bi("VS", "מול") + "</div>" + side(vsB, winsB, " b") + "</div><div class='vs-rows'>" + rows + "</div>";
+    host.querySelectorAll(".pc-vs-scale .seg-btn").forEach(function (b) { b.addEventListener("click", function () { vsScale = b.getAttribute("data-v"); renderVs(); }); });
   }
 
   /* ---------- 4 · best by position ---------- */
