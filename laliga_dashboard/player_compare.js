@@ -188,7 +188,7 @@
   function pizza(p) {
     // ring layout: wedges start at an inner hole (so short wedges stay readable), sit on a grey 100% track,
     // and labels follow the circle (flipped on the lower half so they read upright)
-    var ks = metricsFor(p.grp), n = ks.length, R = 165, r0 = 28, W = 560, H = 440, cx = W / 2, cy = H / 2, step = 2 * Math.PI / n, gap = 0.012, g = "", labs = [], LH = 14;
+    var ks = metricsFor(p.grp), n = ks.length, R = 168, r0 = 48, W = 560, H = 440, cx = W / 2, cy = H / 2, step = 2 * Math.PI / n, gap = 0.012, g = "", labs = [], LH = 14;
     function P(a, rr) { return (cx + Math.cos(a) * rr).toFixed(1) + "," + (cy + Math.sin(a) * rr).toFixed(1); }
     function sector(a0, a1, ri, ro) {
       return "M" + P(a0, ri) + " L" + P(a0, ro) + " A" + ro + "," + ro + " 0 0 1 " + P(a1, ro) + " L" + P(a1, ri) + " A" + ri + "," + ri + " 0 0 0 " + P(a0, ri) + " Z";
@@ -208,9 +208,16 @@
       if (pc != null) g += "<path class='pz-wedge' d='" + sector(a0, a1, r0, Math.max(r0 + 3, rr(pc))) + "' fill='" + col + "' data-tip='" + tip + "'/>";
       // value: inside the wedge end when there is room, else just past it in the wedge colour
       if (pc != null) {
-        var inside = rr(pc) - r0 >= 34, rv = inside ? rr(pc) - 13 : rr(pc) + 12;
-        g += "<text x='" + (cx + Math.cos(am) * rv).toFixed(1) + "' y='" + (cy + Math.sin(am) * rv).toFixed(1) + "' class='pz-val" + (inside ? "" : " out") + "'" +
-          (inside ? "" : " style='fill:" + col + "'") + ">" + pc + "</text>";
+        // long wedge: number inside its end; short wedge: a badge in the wedge colour sitting on its end, so it stays attached
+        var inside = rr(pc) - r0 >= 34;
+        if (inside) {
+          var rv = rr(pc) - 13;
+          g += "<text x='" + (cx + Math.cos(am) * rv).toFixed(1) + "' y='" + (cy + Math.sin(am) * rv).toFixed(1) + "' class='pz-val'>" + pc + "</text>";
+        } else {
+          var rb = Math.max(rr(pc), r0 + 13), bx = cx + Math.cos(am) * rb, by = cy + Math.sin(am) * rb;
+          g += "<circle cx='" + bx.toFixed(1) + "' cy='" + by.toFixed(1) + "' r='9.5' class='pz-badge' fill='" + col + "'/>" +
+            "<text x='" + bx.toFixed(1) + "' y='" + by.toFixed(1) + "' class='pz-val'>" + pc + "</text>";
+        }
       }
       labs.push({ lines: wrap(PZ_LAB[k] ? (he() ? PZ_LAB[k][1] : PZ_LAB[k][0]) : lab(k)), am: am, right: Math.cos(am) >= 0 });
     });
