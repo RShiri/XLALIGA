@@ -10,11 +10,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Barlow:wght@400;500;600;700&display=swap" />
-<link rel="stylesheet" href="styles.css?v=db5e79a2c1" />
-<link rel="stylesheet" href="portfolio-theme.css?v=db5e79a2c1" />
-<link rel="stylesheet" href="team.css?v=db5e79a2c1" />
-<link rel="stylesheet" href="compare.css?v=db5e79a2c1" />
-<script src="portfolio-content.js?v=db5e79a2c1"></script>
+<link rel="stylesheet" href="styles.css?v=dec4889f18" />
+<link rel="stylesheet" href="portfolio-theme.css?v=dec4889f18" />
+<link rel="stylesheet" href="team.css?v=dec4889f18" />
+<link rel="stylesheet" href="compare.css?v=dec4889f18" />
+<script src="portfolio-content.js?v=dec4889f18"></script>
 </head>
 <body class="laliga">
 <header class="site">
@@ -25,6 +25,7 @@
     </div>
     <div class="header-right">
       <a class="tp-back" href="index.html#2026-27/teams" id="cmpBack" data-he="→ כל הקבוצות">← All teams</a>
+      <a class="tp-back" href="player_compare.html" id="cmpPlayers" data-he="השוואת שחקנים">Compare players</a>
       <label class="season-pick"><span data-he="עונה">Season</span> <select id="seasonSel"></select></label>
     </div>
   </div>
@@ -103,11 +104,46 @@
     Green above red means the club is on top in its games. The ticks at the bottom are results: green = win,
     grey = draw, red = loss. The number in the header = xG difference over the last five games.</p>
   <div class="mini-grid" id="cmpForm"></div>
+
+  <!-- 9 · game state -->
+  <h2 class="tp-h" data-he="9 · איך הן משחקות לפי מצב המשחק">9 · How they play by game state</h2>
+  <p class="hint" data-he-html="xG ל־90 דקות כשהקבוצה מובילה, בתיקו ובפיגור: <b style='color:#d7ff3a'>ימינה</b> = xG שיצרה, <b style='color:#ff2a4d'>שמאלה</b> = xG שאפשרה, והמספר הוא ההפרש. האחוז הוא חלק הזמן במצב הזה. כך רואים מי ממשיכה לתקוף כשהיא מובילה, ומי נסוגה ומזמינה לחץ. מצב עם פחות מ־30 דקות נשאר ריק.">
+    xG per 90 minutes while leading, level and trailing: <b style="color:#d7ff3a">right</b> = xG created,
+    <b style="color:#ff2a4d">left</b> = xG allowed, and the number is the difference. The percentage is the share of time
+    in that state. It shows who keeps attacking with a lead and who sits back and invites pressure. A state with under
+    30 minutes stays empty.</p>
+  <div class="card cmp-card"><div id="cmpState" class="gs-chart"></div></div>
+
+  <!-- 10 · where they lose the ball -->
+  <h2 class="tp-h" data-he="10 · איפה מאבדים את הכדור">10 · Where they lose the ball</h2>
+  <p class="hint" data-he-html="אותו מגרש כמו בחטיפות, הפעם לאיבודים במשחק פתוח (מסירה שנכשלה, נלקח ממנו הכדור, דריבל שנכשל, נגיעה רעה). במצב <b>מול הליגה</b>: אדום = מאבדת שם יותר מהממוצע. הקו הלבן תוחם את השליש של הקבוצה, איבוד שם הוא הכי מסוכן. מסודר מהקבוצה שמאבדת הכי מעט בשליש שלה.">
+    Same pitches as the ball wins, now for open-play losses (failed pass, dispossessed, failed take-on, bad touch). In
+    <b>v league</b> mode, red = loses it there more than average. The white line marks the club's own third, where a loss
+    hurts most. Ordered from the fewest losses in the own third.</p>
+  <div class="cmp-controls"><div class="seg" role="group" id="lossMode">
+    <button class="seg-btn active" data-m="rel" data-he="מול הליגה">V league</button>
+    <button class="seg-btn" data-m="abs" data-he="כמות">Volume</button></div></div>
+  <div class="mini-grid" id="cmpLosses"></div>
+
+  <!-- 11 · pass sonar -->
+  <h2 class="tp-h" data-he="11 · סונאר מסירות">11 · Pass sonar</h2>
+  <p class="hint" data-he-html="לאן הקבוצה מוסרת: כל פלח הוא כיוון (למעלה = לעבר שער היריבה), האורך הוא חלק המסירות בכיוון הזה, והצבע הוא האורך הממוצע שלהן: <b style='color:#9fd0ff'>כחול</b> = קצרות, <b style='color:#d7ff3a'>ירוק</b> = ארוכות. רק משחק פתוח. המספר בכותרת = אחוז המסירות קדימה.">
+    Where a club passes: each wedge is a direction (up = towards the opponent's goal), its length is the share of passes
+    that way and its colour their average length: <b style="color:#9fd0ff">blue</b> = short, <b style="color:#d7ff3a">green</b>
+    = long. Open play only. The number in the header = share of passes played forward.</p>
+  <div class="mini-grid sonar-grid" id="cmpSonar"></div>
+
+  <!-- 12 · goal dependence -->
+  <h2 class="tp-h" data-he="12 · תלות בכובשים">12 · Who scores the goals</h2>
+  <p class="hint" data-he-html="השערים של כל קבוצה לפי כובש (בלי שערים עצמיים של היריבה): ארבעת הכובשים המובילים בצבעים, השאר באפור. מסודר מהקבוצה הכי תלויה בכובש אחד.">
+    Each club's goals by scorer (opponents' own goals left out): the top four scorers in colour, the rest in grey.
+    Ordered from the club that leans most on one scorer.</p>
+  <div class="card cmp-card"><div id="cmpDepend"></div></div>
 </main>
 <div id="tooltip" class="tooltip"></div>
 <footer class="site-foot"><span id="footNote"></span></footer>
 
-<script src="data/index.js?v=788d165878"></script>
-<script src="compare.js?v=db5e79a2c1"></script>
+<script src="data/index.js?v=5799c525c8"></script>
+<script src="compare.js?v=dec4889f18"></script>
 </body>
 </html>

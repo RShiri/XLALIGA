@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#0c0d10" />
+<title>Player comparison · La Liga Dashboard</title>
+<link rel="stylesheet" href="https://rshiri.github.io/assets/brand/brand.css" />
+<script src="https://rshiri.github.io/assets/brand/brand.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Barlow:wght@400;500;600;700&display=swap" />
+<link rel="stylesheet" href="styles.css?v=dec4889f18" />
+<link rel="stylesheet" href="portfolio-theme.css?v=dec4889f18" />
+<link rel="stylesheet" href="team.css?v=dec4889f18" />
+<link rel="stylesheet" href="compare.css?v=dec4889f18" />
+<script src="portfolio-content.js?v=dec4889f18"></script>
+</head>
+<body class="laliga">
+<header class="site">
+  <div class="header-inner">
+    <div class="brand">
+      <h1 class="title"><a href="index.html" class="tp-home">La<span>Liga</span></a></h1>
+      <div class="sub" data-he="השוואת שחקנים">Player comparison</div>
+    </div>
+    <div class="header-right">
+      <a class="tp-back" id="pcBack" href="index.html#2026-27/players" data-he="→ שחקנים">← Players</a>
+      <a class="tp-back" id="pcClubs" href="compare.html" data-he="השוואת מועדונים">Compare clubs</a>
+      <label class="season-pick"><span data-he="עונה">Season</span> <select id="seasonSel"></select></label>
+    </div>
+  </div>
+</header>
+
+<main class="tp">
+  <div class="cmp-controls pc-filters">
+    <div class="seg" role="group" id="pcGroup"></div>
+    <label class="season-pick"><span data-he="מינימום דקות">Min. minutes</span> <select id="pcMins"></select></label>
+    <span class="pc-count" id="pcCount"></span>
+  </div>
+
+  <!-- 1 · scatter -->
+  <h2 class="tp-h" data-he="1 · מפת שחקנים">1 · Player map</h2>
+  <p class="hint" data-he-html="כל נקודה היא שחקן, לפי שני מדדים ל־90 דקות. הקווים המקווקווים הם החציון של השחקנים בסינון. השחקנים הבולטים ביותר מסומנים בשם. לחיצה על נקודה פותחת את הפרופיל של השחקן למטה.">
+    Every dot is a player, on two per-90 metrics. The dashed lines are the median of the filtered players, and the
+    standouts are named. Click a dot to open that player's profile below.</p>
+  <div class="cmp-controls">
+    <div class="seg" role="group" id="pcPresets"></div>
+    <label class="season-pick"><span data-he="ציר X">X axis</span> <select id="pcX"></select></label>
+    <label class="season-pick"><span data-he="ציר Y">Y axis</span> <select id="pcY"></select></label>
+  </div>
+  <div class="card cmp-card"><div id="pcScatter"></div></div>
+
+  <!-- 2 · profile -->
+  <h2 class="tp-h" data-he="2 · פרופיל שחקן">2 · Player profile</h2>
+  <p class="hint" data-he-html="כל פלח הוא מדד, והאורך שלו הוא האחוזון של השחקן מול שחקנים <b>באותה עמדה</b> (לפי העמדה שבה פתח הכי הרבה) שעברו את מינימום הדקות. 99 = הכי טוב בליגה בעמדה. מימין: השחקנים עם הפרופיל הכי דומה בליגה.">
+    Each wedge is a metric; its length is the player's percentile against players in the <b>same position</b> (the one
+    they started in most) who pass the minutes filter. 99 = best in the league at that position. On the right: the players
+    with the most similar profile in the league.</p>
+  <div class="cmp-controls">
+    <label class="season-pick pc-find"><span data-he="שחקן">Player</span> <input id="pcFind" list="pcList" autocomplete="off" /></label>
+    <datalist id="pcList"></datalist>
+    <button class="seg-btn pc-copy" id="pcCopy" data-he="העתק קישור">Copy link</button>
+  </div>
+  <div class="card cmp-card"><div id="pcProfile"></div></div>
+
+  <!-- 3 · player v player -->
+  <h2 class="tp-h" data-he="3 · שחקן מול שחקן">3 · Player v player</h2>
+  <p class="hint" data-he-html="שני שחקנים, כל המדדים ל־90 דקות. אורך הפס הוא האחוזון מול השחקנים בעמדה של כל אחד מהם, והשחקן עם הערך הטוב יותר מודגש.">
+    Two players, every per-90 metric. Bar length is each player's percentile against their own position group; the better
+    value is highlighted.</p>
+  <div class="cmp-controls">
+    <label class="season-pick pc-find"><span data-he="שחקן א׳">Player A</span> <input id="pcA" list="pcList" autocomplete="off" /></label>
+    <label class="season-pick pc-find"><span data-he="שחקן ב׳">Player B</span> <input id="pcB" list="pcList" autocomplete="off" /></label>
+  </div>
+  <div class="card cmp-card"><div id="pcVs"></div></div>
+
+  <!-- 4 · leaders by position -->
+  <h2 class="tp-h" data-he="4 · המובילים בכל עמדה">4 · Best by position</h2>
+  <p class="hint" data-he-html="לכל עמדה, חמשת השחקנים עם האחוזון הממוצע הגבוה ביותר במדדים שהכי חשובים לעמדה הזו. לחיצה על שחקן פותחת את הפרופיל שלו.">
+    For each position, the five players with the highest average percentile across the metrics that matter most for that
+    role. Click a player to open their profile.</p>
+  <div class="pc-best" id="pcBest"></div>
+</main>
+<div id="tooltip" class="tooltip"></div>
+<footer class="site-foot"><span id="footNote"></span></footer>
+
+<script src="data/index.js?v=5799c525c8"></script>
+<script src="player_compare.js?v=dec4889f18"></script>
+</body>
+</html>

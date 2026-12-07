@@ -26,7 +26,7 @@ Coordinates are WhoScored 0-100, each team attacking towards x = 100, y = 100 on
 """
 import collections, glob, json, os, re, statistics
 
-from style_metrics import GX, GY, match_style
+from style_metrics import GX, GY, LISTS, match_style
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DETAIL_DIR = os.path.join(HERE, "matches_detail")
@@ -137,7 +137,8 @@ def main():
             "xg": 0.0, "xga": 0.0, "shots": 0, "shotsA": 0, "gf": 0, "ga": 0,
             "setGA": 0, "headGA": 0, "lateGA": 0, "bigA": 0, "box": 0, "boxA": 0, "ppda": [],
             "fastGF": 0, "setGF": 0, "headGF": 0,
-            "st": collections.Counter(), "tiltA": 0, "poss": [], "grid": [0] * (GX * GY),
+            "st": collections.Counter(), "tiltA": 0, "poss": [], "lists": {k: [0] * n for k, n in LISTS.items()},
+            "gs": {k: [0.0, 0.0, 0.0] for k in ("lead", "level", "trail")},   # minutes, xG for, xG against
             "pairs": collections.Counter(), "made": collections.Counter(),
         })
         for m in S.get("matches") or []:
@@ -154,12 +155,37 @@ def main():
             style = match_style(season, m["id"])
             if style:
                 for sd in ("home", "away"):
-                    g = style[sd].pop("grid")
-                    tg = teams[name[sd]]["grid"]
-                    for i, v in enumerate(g):
-                        tg[i] += v
+                    for k in LISTS:
+                        tl = teams[name[sd]]["lists"][k]
+                        for i, v in enumerate(style[sd].pop(k)):
+                            tl[i] += v
                     teams[name[sd]]["st"].update(style[sd])
                     teams[name[sd]]["tiltA"] += style[other[sd]]["tilt"]
+            # game state: minutes and xG while leading / level / trailing, from the checked goal
+            # timeline (m.gt, only stored when the goals add up) and the shot minutes
+            gt = m.get("gt")
+            if gt and gt.get("len"):
+                marks = sorted(gt.get("g") or [])
+
+                def diff_at(minute):   # home goals minus away goals scored before this minute
+                    return sum(1 if s2 == 0 else -1 for mn, s2 in marks if mn < minute)
+
+                def state(dh, sd):
+                    v = dh if sd == "home" else -dh
+                    return "lead" if v > 0 else "trail" if v < 0 else "level"
+                cuts = [0] + [mn for mn, _ in marks] + [gt["len"]]
+                for a, b in zip(cuts, cuts[1:]):
+                    if b > a:
+                        dh = diff_at(a + 0.5)   # the score just after minute a holds until b
+                        for sd in ("home", "away"):
+                            teams[name[sd]]["gs"][state(dh, sd)][0] += b - a
+                for sh in d.get("shots") or []:
+                    if sh.get("team") not in ("home", "away") or sh.get("min") is None:
+                        continue
+                    dh = diff_at(sh["min"])
+                    for sd in ("home", "away"):
+                        slot = teams[name[sd]]["gs"][state(dh, sd)]
+                        slot[1 if sh["team"] == sd else 2] += sh.get("xg") or 0
             poss = (m.get("stats") or {}).get("possession")
             if poss and len(poss) == 2 and all(isinstance(v, (int, float)) for v in poss):
                 teams[name["home"]]["poss"].append(poss[0])
@@ -289,7 +315,19 @@ def main():
                    "edges": sorted(edges, key=lambda e: -e[2])}
             out_teams[team] = {
                 "mp": T["mp"],
-                "winGrid": T["grid"] if sum(T["grid"]) else None,
+                # every starter's most common starting position this season (players.js `pos` is the
+                # last match's, often "Sub") -> the player comparison page groups by it
+                "ppos": {nm: c.most_common(1)[0][0] for nm, c in T["pos"].items() if c},
+                "winGrid": T["lists"]["grid"] if sum(T["lists"]["grid"]) else None,
+                "lossGrid": T["lists"]["lgrid"] if sum(T["lists"]["lgrid"]) else None,
+                # pass sonar per direction bin: [share of open-play passes %, avg length m, completion %]
+                "sonar": ([[round(c / sum(T["lists"]["sonar"]) * 100, 2),
+                            round(T["lists"]["sonar_len"][i] / c, 1) if c else 0,
+                            round(T["lists"]["sonar_ok"][i] / c * 100) if c else 0]
+                           for i, c in enumerate(T["lists"]["sonar"])] if sum(T["lists"]["sonar"]) else None),
+                # game state: [minutes, xG for per 90, xG against per 90] while leading / level / trailing
+                "gameState": {k: [round(v[0]), round(v[1] / v[0] * 90, 2) if v[0] >= 30 else None,
+                                  round(v[2] / v[0] * 90, 2) if v[0] >= 30 else None] for k, v in T["gs"].items()},
                 "net": net,
                 "formations": [[s, n] for s, n in shapes],
                 "xi": xi,
@@ -324,10 +362,12 @@ def main():
                 "aerial": pct(st["aer_won"], st["aer"]),
                 "cpress": pct(st["regain"], st["losses"]),
                 "fouls": st["fouls"] / mp if st["def_n"] else None,
+                "pressShot": st["press_shot"] / mp if st["def_n"] else None,
+                "ownLoss": st["own_loss"] / mp if st["def_n"] else None,
             })
 
         # rank 1 = best in the league for each metric (direction per metric)
-        lower_better = {"xga", "ga", "shotsA", "bigA", "setGA", "headGA", "lateGA", "boxA", "ppda", "crossA", "fouls"}
+        lower_better = {"xga", "ga", "shotsA", "bigA", "setGA", "headGA", "lateGA", "boxA", "ppda", "crossA", "fouls", "ownLoss"}
         league = {}
         keys = sorted({k for r in metric_rows.values() for k in r})
         for k in keys:
