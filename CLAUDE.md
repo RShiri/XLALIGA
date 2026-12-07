@@ -222,6 +222,8 @@ XEPL keeps the same journal — a lesson in one repo usually applies to the othe
   scatter, percentile pizza + 6 most similar (distance between percentile vectors), player v player, best 5 per position.
   Each player also has `pctAll` (percentile v every outfield player): Player v player switches to it automatically when the
   two are in different groups, and "Other positions" in the similar list uses it to find cross-position look-alikes.
+  Clicking a profile wedge or its label opens that stat's top 10 (`renderBoard`: same position or all outfield players,
+  the current player's own rank added below when outside the top 10; a row opens that player's profile).
 - **Style metrics come from the raw event files** (`style_metrics.py`, called per match by `build_team_pages.py`):
   block height (avg x of ball wins), high ball wins (x ≥ 62), counter-press (% of open-play losses won back within 5 s
   — counts only an explicit ball-winning action, so it runs low, ~9%), field tilt, possession (FotMob stat), long-ball %,
