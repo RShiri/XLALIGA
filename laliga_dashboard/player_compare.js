@@ -38,7 +38,8 @@
     if (code === "DC") return "CB";
     if (/^(DL|DR|DML|DMR)$/.test(code)) return "FB";
     if (/^(DMC|MC)$/.test(code)) return "CM";
-    if (/^(AM[LCR]|ML|MR)$/.test(code)) return "AM";
+    // FWL / FWR are WhoScored's wide forwards in a 4-3-3: wingers, not strikers
+    if (/^(AM[LCR]|ML|MR|FWL|FWR)$/.test(code)) return "AM";
     if (/^FW/.test(code)) return "FW";
     return "?";
   }
