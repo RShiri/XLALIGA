@@ -218,6 +218,7 @@ the other, so when you add an entry here, consider adding it there too.
 <!-- progress:scrapes -->
 | When | Season | Trigger | Target | Result | Took | Notes |
 |---|---|---|---|---|---|---|
+| 2026-12-08 01:34 | 2026-27 | backfill.py | 1 match(es) | ✅ 1 saved | 22m 23s | — |
 | 2026-12-07 01:31 | 2026-27 | backfill.py | 1 match(es) | ✅ 1 saved | 19m 56s | — |
 | 2026-12-06 23:00 | 2026-27 | backfill.py | 1 match(es) | ✅ 1 saved | 18m 54s | — |
 | 2026-12-06 20:44 | 2026-27 | backfill.py | 1 match(es) | ✅ 1 saved | 17m 44s | — |
