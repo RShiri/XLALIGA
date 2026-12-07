@@ -25,7 +25,12 @@
     if (window.LL_DATA.seasons[s]) done(); else load("data/" + encodeURIComponent(s) + ".js", done);
     if (window.LL_TEAMPAGE[s]) done(); else load("team_pages/" + encodeURIComponent(s) + ".js", done);
   }
-  function crestUrl(t) { return (D.crests || {})[t] || ""; }
+  function crestUrl(t) {
+    if (D && D.crests && D.crests[t]) return D.crests[t];
+    var S = window.LL_DATA.seasons;   // clubs from other seasons (relegated / promoted) once those bundles are loaded
+    for (var s in S) if (S[s] && S[s].crests && S[s].crests[t]) return S[s].crests[t];
+    return "";
+  }
   function key(p) { return p.team + " @@ " + p.name; }
 
   /* ---------- position groups (from the most common starting position) ---------- */
@@ -80,42 +85,47 @@
   };
 
   /* ---------- pool + percentiles ---------- */
-  function floor() {
+  function floorFor(all) {
     if (minsSel !== "auto") return +minsSel;
-    var max = ALL.reduce(function (a, p) { return Math.max(a, p.mins || 0); }, 0);
+    var max = all.reduce(function (a, p) { return Math.max(a, p.mins || 0); }, 0);
     return Math.max(90, Math.min(900, Math.round(max * 0.3 / 10) * 10));
   }
-  function build() {
-    var P = (window.LL_PLAYERS || {})[season] || [];
+  function floor() { return floorFor(ALL); }
+  // the player pool of any loaded season: position group from team_pages ppos, minutes floor, and percentiles
+  // within the group (pct) and against every outfield player (pctAll). Cached per season + minutes setting.
+  var POOLS = {};
+  function poolFor(s) {
+    var ck = s + "|" + minsSel;
+    if (POOLS[ck]) return POOLS[ck];
+    var P = (window.LL_PLAYERS || {})[s] || [], tp = window.LL_TEAMPAGE[s];
     if (!Array.isArray(P)) P = Object.keys(P).map(function (k) { return P[k]; });
-    ALL = P.filter(function (p) { return p.mins > 0 && p.team; }).map(function (p) {
-      var code = ((TP && TP.teams[p.team] && TP.teams[p.team].ppos) || {})[p.name] || p.pos;
-      return Object.assign({}, p, { code: code, grp: groupOf(code) });
+    var all = P.filter(function (p) { return p.mins > 0 && p.team; }).map(function (p) {
+      var code = ((tp && tp.teams[p.team] && tp.teams[p.team].ppos) || {})[p.name] || p.pos;
+      return Object.assign({}, p, { code: code, grp: groupOf(code), season: s });
     });
-    var f = floor();
-    POOL = ALL.filter(function (p) { return p.mins >= f && p.grp !== "?"; });
-    // percentile of every pool player on every metric, within their own position group
-    // and (pctAll) against every outfield player, used when two positions are compared
+    var f = floorFor(all), pool = all.filter(function (p) { return p.mins >= f && p.grp !== "?"; });
     var by = {};
-    POOL.forEach(function (p) { (by[p.grp] = by[p.grp] || []).push(p); });
-    POOL.forEach(function (p) { p.pct = {}; p.pctAll = {}; });
-    var OUT = POOL.filter(function (p) { return p.grp !== "GK"; });
-    rank(OUT, "pctAll", POOL);
+    pool.forEach(function (p) { (by[p.grp] = by[p.grp] || []).push(p); p.pct = {}; p.pctAll = {}; });
+    rank(pool.filter(function (p) { return p.grp !== "GK"; }), "pctAll", pool);
     Object.keys(by).forEach(function (g) { rank(by[g], "pct", by[g]); });
-    function rank(ref, field, targets) {
-      var grp = ref;
-      MET.forEach(function (m) {
-        var k = m[0], vals = grp.map(function (p) { return v(p, k); }).filter(function (x) { return x != null; }).sort(function (a, b) { return a - b; });
-        if (!vals.length) return;
-        targets.forEach(function (p) {
-          var x = v(p, k); if (x == null) return;
-          var below = 0, eq = 0;
-          vals.forEach(function (y) { if (y < x) below++; else if (y === x) eq++; });
-          var pc = (below + eq / 2) / vals.length * 100;
-          p[field][k] = Math.round(Math.min(100, Math.max(0, M[k].dir > 0 ? pc : 100 - pc)));
-        });
-      });
-    }
+    return (POOLS[ck] = { all: all, pool: pool, f: f, by: by });
+  }
+  function rank(ref, field, targets) {
+    MET.forEach(function (m) {
+      var k = m[0], vals = ref.map(function (p) { return v(p, k); }).filter(function (x) { return x != null; }).sort(function (a, b) { return a - b; });
+      if (!vals.length) return;
+      targets.forEach(function (p) { var x = v(p, k); if (x != null) p[field][k] = pctIn(x, k, vals); });
+    });
+  }
+  function pctIn(x, k, vals) {
+    var below = 0, eq = 0;
+    vals.forEach(function (y) { if (y < x) below++; else if (y === x) eq++; });
+    var pc = (below + eq / 2) / vals.length * 100;
+    return Math.round(Math.min(100, Math.max(0, M[k].dir > 0 ? pc : 100 - pc)));
+  }
+  function build() {
+    var r = poolFor(season), f = r.f;
+    ALL = r.all; POOL = r.pool;
     document.getElementById("pcCount").textContent = (he() ? POOL.length + " שחקנים עם " + f + "+ דקות" : POOL.length + " players with " + f + "+ minutes");
     document.getElementById("pcList").innerHTML = POOL.slice().sort(function (a, b) { return a.name.localeCompare(b.name); })
       .map(function (p) { return "<option value='" + esc(p.name + " · " + p.team) + "'>"; }).join("");
@@ -371,7 +381,7 @@
     cur = p;
     document.getElementById("pcFind").value = p.name + " · " + p.team;
     history.replaceState(null, "", "#" + season + "/" + encodeURIComponent(key(p)));
-    renderProfile(); renderScatter();
+    renderProfile(); renderScatter(); renderCareer(); renderFinish();
   }
   function fillSelect(sel, val) {
     sel.innerHTML = Object.keys(CAT).map(function (c) {
@@ -379,6 +389,189 @@
         .map(function (m) { return "<option value='" + m[0] + "'" + (m[0] === val ? " selected" : "") + ">" + esc(he() ? m[3] : m[2]) + "</option>"; }).join("") + "</optgroup>";
     }).join("");
   }
+  /* ---------- 5 · season by season + 6 · finishing v xG ----------
+     Other seasons' bundles load on demand (when these sections come into view), then the same player is found in
+     each season by WhoScored player id (falling back to the name) and ranked against that season's position group. */
+  var SEASONS = Object.keys(IDX.seasons).sort(), allLoading = false;
+  function seasonsReady() { return SEASONS.every(function (s) { return (window.LL_PLAYERS || {})[s] && window.LL_TEAMPAGE[s]; }); }
+  function loadAllSeasons() {
+    if (allLoading || seasonsReady()) return;
+    allLoading = true;
+    var todo = SEASONS.slice();
+    (function next() {
+      if (!todo.length) { allLoading = false; renderCareer(); renderFinish(); return; }
+      loadSeason(todo.shift(), next);
+    })();
+  }
+  function sLab(s) { return s.slice(2, 4) + "/" + s.slice(5, 7); }
+  function sameIn(p, s) {
+    var r = poolFor(s), c = r.all.filter(function (q) { return p.pid ? String(q.pid) === String(p.pid) : q.name === p.name; });
+    if (!c.length && p.pid) c = r.all.filter(function (q) { return q.name === p.name; });
+    if (!c.length) return null;
+    // a mid-season move gives two rows: sum them, keep the club with more minutes
+    c.sort(function (a, b) { return b.mins - a.mins; });
+    if (c.length === 1) return c[0];
+    var t = Object.assign({}, c[0]);
+    MET.concat([["npg"], ["xg"], ["mp"]]).forEach(function (m) {
+      var k = m[0]; if (k === "pass_pct" || k === "xt_added_p90") return;
+      t[k] = c.reduce(function (a, q) { return a + (q[k] || 0); }, 0);
+    });
+    t.mins = c.reduce(function (a, q) { return a + q.mins; }, 0); t.pct = null; t.moved = c.map(function (q) { return q.team; });
+    return t;
+  }
+  function seasonRow(p, s) {
+    var q = sameIn(p, s); if (!q) return { s: s };
+    var r = poolFor(s), grp = q.grp !== "?" ? q.grp : p.grp, peers = r.by[grp] || [], pct = {};
+    metricsFor(p.grp).forEach(function (k) {
+      if (q.pct && q.grp === grp && q.pct[k] != null) { pct[k] = q.pct[k]; return; }
+      var x = v(q, k); if (x == null || !peers.length) return;
+      pct[k] = pctIn(x, k, peers.map(function (y) { return v(y, k); }).filter(function (y) { return y != null; }).sort(function (a, b) { return a - b; }));
+    });
+    var role = ROLE[p.grp] || [], rs = role.filter(function (k) { return pct[k] != null; });
+    return { s: s, q: q, grp: grp, pct: pct, low: q.mins < r.f, f: r.f,
+      score: rs.length ? Math.round(rs.reduce(function (a, k) { return a + pct[k]; }, 0) / rs.length) : null };
+  }
+  function heat(pc) {
+    if (pc == null) return "";
+    var a = Math.abs(pc - 50) / 50;
+    return pc >= 50 ? "background:rgba(215,255,58," + (a * 0.85).toFixed(2) + ");" + (a > 0.55 ? "color:#0c0d10;" : "")
+      : "background:rgba(255,42,77," + (a * 0.7).toFixed(2) + ");";
+  }
+  function renderCareer() {
+    var host = document.getElementById("pcCareer"); if (!host) return;
+    if (!cur) { host.innerHTML = ""; return; }
+    if (!seasonsReady()) {
+      host.innerHTML = "<div class='empty'>" + bi("Loading every season…", "טוען את כל העונות…") + "</div>";
+      renderRisers(); return;
+    }
+    var p = cur, rows = SEASONS.map(function (s) { return seasonRow(p, s); }), have = rows.filter(function (r) { return r.q; });
+    var ks = metricsFor(p.grp);
+    var th = "<tr><th></th>" + rows.map(function (r) { return "<th class='" + (r.s === season ? "now" : "") + "'>" + sLab(r.s) + "</th>"; }).join("") + "</tr>";
+    function line(label, fn, cls) { return "<tr class='" + (cls || "") + "'><td class='pc-ck'>" + label + "</td>" + rows.map(function (r) { return "<td" + (r.s === season ? " class='now'" : "") + ">" + (r.q ? fn(r) : "<span class='pc-na'>–</span>") + "</td>"; }).join("") + "</tr>"; }
+    var body = line(bi("Club", "קבוצה"), function (r) { return (crestUrl(r.q.team) ? "<img src='" + esc(crestUrl(r.q.team)) + "' width='18' height='18' alt='' title='" + esc((r.q.moved || [r.q.team]).join(" + ")) + "'>" : esc(r.q.team)); }) +
+      line(bi("Position", "עמדה"), function (r) { return esc(r.q.code) + (r.grp !== p.grp ? "<sup title='other group'>*</sup>" : ""); }) +
+      line(bi("Minutes", "דקות"), function (r) { return "<span class='" + (r.low ? "pc-low" : "") + "'>" + r.q.mins + "</span>"; }) +
+      line(bi("Goals · assists", "שערים · בישולים"), function (r) { return (r.q.g || 0) + " · " + (r.q.a || 0); }) +
+      line("<b>" + bi("Role score", "ציון תפקיד") + "</b>", function (r) { return r.score == null ? "–" : "<b class='pc-cell' style='" + heat(r.score) + "'>" + r.score + "</b>"; }, "pc-crole");
+    var lastC = null;
+    ks.forEach(function (k) {
+      if (M[k].c !== lastC) { lastC = M[k].c; body += "<tr class='pc-cgrp'><td colspan='" + (rows.length + 1) + "' style='color:" + CCOL[lastC] + "'>" + bi(CAT[lastC][0], CAT[lastC][1]) + "</td></tr>"; }
+      body += line(bi(PZ_LAB[k] ? PZ_LAB[k][0] : M[k].en, PZ_LAB[k] ? PZ_LAB[k][1] : M[k].he), function (r) {
+        var pc = r.pct[k], x = v(r.q, k);
+        return "<span class='pc-cell" + (r.low ? " low" : "") + "' style='" + heat(pc) + "' data-tip='" + esc(sLab(r.s) + " · " + M[k].en + ": " + fmt(k, x) + (M[k].p90 ? " / 90" : "") + " · percentile " + (pc == null ? "–" : pc)) + "'>" + (pc == null ? "–" : pc) + "</span>";
+      });
+    });
+    var first = have[0], last = have[have.length - 1];
+    var story = have.length < 2 ? bi(p.name + " has only one scraped La Liga season.", "יש ל־" + p.name + " רק עונה אחת בנתונים.")
+      : bi("Role score " + (first.score == null ? "–" : first.score) + " in " + sLab(first.s) + " → " + (last.score == null ? "–" : last.score) + " in " + sLab(last.s) + ".",
+           "ציון תפקיד " + (first.score == null ? "–" : first.score) + " ב־" + sLab(first.s) + " ← " + (last.score == null ? "–" : last.score) + " ב־" + sLab(last.s) + ".");
+    host.innerHTML = "<div class='pc-chead'><b class='pc-pname'>" + esc(p.name) + "</b><span class='pc-sub'>" + story + "</span></div>" +
+      "<div class='pc-ctable'><table class='pc-career'>" + th + body + "</table></div>" +
+      "<p class='tp-note'>" + bi("Each cell is that season's percentile against the same position group (role score = average over the " + grpName(p.grp).replace(/<[^>]+>/g, "") + " key stats). Faded = under that season's minutes floor; * = played another position that season.",
+        "כל תא הוא האחוזון באותה עונה מול אותה קבוצת עמדות (ציון תפקיד = ממוצע המדדים החשובים לעמדה). חיוור = מתחת לרף הדקות של אותה עונה; * = שיחק בעמדה אחרת באותה עונה.") + "</p>";
+    renderRisers();
+  }
+  // biggest movers since last season, by role score
+  function renderRisers() {
+    var host = document.getElementById("pcRisers"); if (!host) return;
+    var i = SEASONS.indexOf(season), prev = SEASONS[i - 1];
+    if (!prev) { host.innerHTML = "<p class='tp-note'>" + bi("No earlier season to compare with.", "אין עונה קודמת להשוואה.") + "</p>"; return; }
+    if (!seasonsReady()) { host.innerHTML = ""; return; }
+    var moves = POOL.filter(inGroup).filter(function (p) { return p.grp !== "GK"; }).map(function (p) {
+      var a = seasonRow(p, prev), b = seasonRow(p, season);
+      return a.q && !a.low && b.score != null && a.score != null ? { p: p, from: a.score, to: b.score, d: b.score - a.score } : null;
+    }).filter(Boolean);
+    function col(list, up) {
+      return "<div class='pc-best-col'><div class='pc-best-h' style='border-color:" + (up ? "#d7ff3a" : "#ff2a4d") + "'>" + (up ? bi("Biggest risers", "העליות הגדולות") : bi("Biggest drops", "הירידות הגדולות")) +
+        "<em>" + bi("role score " + sLab(prev) + " → " + sLab(season), "ציון תפקיד " + sLab(prev) + " ← " + sLab(season)) + "</em></div>" +
+        list.map(function (o) {
+          return "<button class='pc-sim' data-k='" + esc(key(o.p)) + "'>" + (crestUrl(o.p.team) ? "<img src='" + esc(crestUrl(o.p.team)) + "' width='18' height='18' alt=''>" : "<i></i>") +
+            "<span><b>" + esc(o.p.name) + "</b><em>" + esc(o.p.team) + " · " + esc(o.p.code) + " · " + o.from + " → " + o.to + "</em></span><i style='color:" + (up ? "#d7ff3a" : "#ff2a4d") + "'>" + (o.d > 0 ? "+" : "") + o.d + "</i></button>";
+        }).join("") + "</div>";
+    }
+    var up = moves.slice().sort(function (a, b) { return b.d - a.d; }).slice(0, 6), dn = moves.slice().sort(function (a, b) { return a.d - b.d; }).slice(0, 6);
+    host.innerHTML = moves.length ? col(up, true) + col(dn, false) : "<p class='tp-note'>" + bi("No player qualifies in both seasons.", "אין שחקן שעומד ברף בשתי העונות.") + "</p>";
+    host.querySelectorAll(".pc-sim").forEach(function (b) { b.addEventListener("click", function () { select(find(b.getAttribute("data-k"))); document.getElementById("pcCareerH").scrollIntoView({ behavior: "smooth", block: "start" }); }); });
+  }
+
+  function renderFinish() {
+    var host = document.getElementById("pcFinish"); if (!host) return;
+    var list = POOL.filter(inGroup).filter(function (p) { return p.grp !== "GK" && (p.npxg || 0) >= 1; });
+    if (!list.length) { host.innerHTML = "<div class='empty'>" + bi("No players match the filter", "אין שחקנים שמתאימים לסינון") + "</div>"; return; }
+    var W = 980, H = 560, pl = 56, pr = 24, pt = 20, pb = 48;
+    var mx = Math.max.apply(null, list.map(function (p) { return Math.max(p.npxg, p.npg || 0); })) * 1.06 + 0.5;
+    function X(x) { return pl + x / mx * (W - pl - pr); }
+    function Y(y) { return H - pb - y / mx * (H - pt - pb); }
+    // 90% band of goals a finisher of average skill scores from that xG (Poisson, normal approx.)
+    var lo = [], hi = [];
+    for (var x = 0; x <= mx + 0.001; x += mx / 60) { var sd = 1.645 * Math.sqrt(x); hi.push(X(x).toFixed(1) + "," + Y(Math.min(mx, x + sd)).toFixed(1)); lo.unshift(X(x).toFixed(1) + "," + Y(Math.max(0, x - sd)).toFixed(1)); }
+    var g = "<rect x='" + pl + "' y='" + pt + "' width='" + (W - pl - pr) + "' height='" + (H - pt - pb) + "' class='cmp-frame'/>" +
+      "<polygon points='" + hi.concat(lo).join(" ") + "' class='pc-band'/>" +
+      "<line x1='" + X(0) + "' y1='" + Y(0) + "' x2='" + X(mx) + "' y2='" + Y(mx) + "' class='cmp-avg'/>";
+    for (var t = 0; t <= mx; t += mx > 20 ? 5 : 2) g += "<text x='" + X(t).toFixed(1) + "' y='" + (H - pb + 16) + "' class='cmp-lab mid'>" + t + "</text><text x='" + (pl - 6) + "' y='" + (Y(t) + 4).toFixed(1) + "' class='cmp-lab end'>" + t + "</text>";
+    var diff = function (p) { return (p.npg || 0) - p.npxg; };
+    var named = {}; list.slice().sort(function (a, b) { return Math.abs(diff(b)) - Math.abs(diff(a)); }).slice(0, 8).forEach(function (p) { named[key(p)] = 1; });
+    list.slice().sort(function (a, b) { return b.npxg - a.npxg; }).slice(0, 4).forEach(function (p) { named[key(p)] = 1; });
+    if (cur) named[key(cur)] = 1;
+    // name labels go right of the dot, or left / above / below when that spot is taken
+    var boxes = [];
+    function place(cx, cy, txt) {
+      var w = txt.length * 7.2 + 4, h = 14, opts = [[8, 4, "start"], [-8, 4, "end"], [8, -10, "start"], [8, 16, "start"], [-8, -10, "end"]];
+      for (var i = 0; i < opts.length; i++) {
+        var o = opts[i], x0 = o[2] === "start" ? cx + o[0] : cx + o[0] - w, b = [x0, cy + o[1] - 11, x0 + w, cy + o[1] + 3];
+        if (b[2] > W - pr || b[0] < pl) continue;
+        if (!boxes.some(function (q) { return b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]; })) { boxes.push(b); return { x: cx + o[0], y: cy + o[1], a: o[2] }; }
+      }
+      return null;
+    }
+    list.sort(function (a, b) { return (named[key(a)] ? 1 : 0) - (named[key(b)] ? 1 : 0); }).forEach(function (p) {
+      var cx = X(p.npxg), cy = Y(p.npg || 0), on = cur && key(cur) === key(p), d = diff(p), nm = named[key(p)] && place(cx, cy, p.name.toUpperCase());
+      var tip = p.name + " (" + p.team + ") · " + (p.npg || 0) + " non-penalty goals from " + p.npxg.toFixed(1) + " npxG (" + (d >= 0 ? "+" : "") + d.toFixed(1) + ") · " + (p.shots || 0) + " shots";
+      g += "<g class='pc-dot" + (on ? " on" : "") + "' data-k='" + esc(key(p)) + "' data-tip='" + esc(tip) + "'><circle cx='" + cx.toFixed(1) + "' cy='" + cy.toFixed(1) + "' r='" + (on ? 7 : nm ? 5.5 : 4) + "' fill='" + GCOL[p.grp] + "'/>" +
+        (nm ? "<text x='" + nm.x.toFixed(1) + "' y='" + nm.y.toFixed(1) + "' text-anchor='" + nm.a + "' class='pc-name'>" + esc(p.name) + "</text>" : "") + "</g>";
+    });
+    g += "<text x='" + (W - pr) + "' y='" + (H - 12) + "' class='cmp-axlab end'>" + (he() ? "xG בלי פנדלים →" : "Non-penalty xG →") + "</text>" +
+      "<text transform='translate(16," + pt + ") rotate(-90)' class='cmp-axlab end'>" + (he() ? "שערים בלי פנדלים →" : "Non-penalty goals →") + "</text>" +
+      "<text x='" + (X(mx * 0.62)) + "' y='" + (Y(mx * 0.62) - 10) + "' class='cmp-lab' transform='rotate(" + (-Math.atan2(Y(0) - Y(mx), X(mx) - X(0)) * 180 / Math.PI).toFixed(1) + " " + X(mx * 0.62) + " " + (Y(mx * 0.62) - 10) + ")'>" + (he() ? "שערים = xG" : "goals = xG") + "</text>";
+    var over = list.slice().sort(function (a, b) { return diff(b) - diff(a); }), under = over.slice().reverse();
+    function mini(arr, up) {
+      return "<div class='pc-best-col'><div class='pc-best-h' style='border-color:" + (up ? "#d7ff3a" : "#ff2a4d") + "'>" + (up ? bi("Beating their xG", "מעל ה־xG") : bi("Below their xG", "מתחת ל־xG")) + "</div>" +
+        arr.slice(0, 5).map(function (p) {
+          var d = diff(p);
+          return "<button class='pc-sim' data-k='" + esc(key(p)) + "'>" + (crestUrl(p.team) ? "<img src='" + esc(crestUrl(p.team)) + "' width='18' height='18' alt=''>" : "<i></i>") +
+            "<span><b>" + esc(p.name) + "</b><em>" + (p.npg || 0) + (he() ? " שערים מ־" : " goals from ") + p.npxg.toFixed(1) + " npxG</em></span><i style='color:" + (up ? "#d7ff3a" : "#ff2a4d") + "'>" + (d >= 0 ? "+" : "") + d.toFixed(1) + "</i></button>";
+        }).join("") + "</div>";
+    }
+    host.innerHTML = "<svg viewBox='0 0 " + W + " " + H + "' class='cmp-svg'>" + g + "</svg>" +
+      "<div class='tp-legend'><span><i class='pc-band-key'></i>" + bi("90% of what an average finisher scores from that xG", "90% ממה שמסיים ממוצע מבקיע מה־xG הזה") + "</span></div>" +
+      "<div class='pc-finish-side'><div id='pcFinishMe'></div><div class='pc-finish-lists'>" + mini(over, true) + mini(under, false) + "</div></div>";
+    host.querySelectorAll("[data-k]").forEach(function (el) { el.addEventListener("click", function () { select(find(el.getAttribute("data-k"))); }); });
+    renderFinishMe();
+  }
+  // the selected player's finishing in every season, with the running total
+  function renderFinishMe() {
+    var host = document.getElementById("pcFinishMe"); if (!host || !cur) return;
+    var p = cur;
+    if (!seasonsReady()) { host.innerHTML = "<div class='empty'>" + bi("Loading every season…", "טוען את כל העונות…") + "</div>"; return; }
+    var rows = SEASONS.map(function (s) { var q = sameIn(p, s); return q ? { s: s, g: q.npg || 0, x: q.npxg || 0, sh: q.shots || 0 } : null; }).filter(Boolean);
+    var G = 0, X2 = 0, mxv = Math.max.apply(null, rows.map(function (r) { return Math.max(r.g, r.x); }).concat([1]));
+    var bars = rows.map(function (r) {
+      G += r.g; X2 += r.x; var d = r.g - r.x, sd = 1.645 * Math.sqrt(r.x), out = Math.abs(d) > sd;
+      return "<div class='pc-frow" + (r.s === season ? " now" : "") + "'><span class='pc-fs'>" + sLab(r.s) + "</span>" +
+        "<span class='pc-fbars'><i class='x' style='width:" + (r.x / mxv * 100).toFixed(1) + "%'></i><i class='g' style='width:" + (r.g / mxv * 100).toFixed(1) + "%'></i></span>" +
+        "<span class='pc-fn'>" + r.g + " / " + r.x.toFixed(1) + "</span><b class='pc-fd' style='color:" + (d >= 0 ? "#d7ff3a" : "#ff5c7a") + "'>" + (d >= 0 ? "+" : "") + d.toFixed(1) + (out ? " !" : "") + "</b></div>";
+    }).join("");
+    var D2 = G - X2, now = rows.filter(function (r) { return r.s === season; })[0], past = rows.filter(function (r) { return r.s !== season; });
+    var pg = past.reduce(function (a, r) { return a + r.g; }, 0), px = past.reduce(function (a, r) { return a + r.x; }, 0);
+    var note = bi(rows.length + (rows.length === 1 ? " season: " : " seasons: ") + G + " non-penalty goals from " + X2.toFixed(1) + " npxG (" + (D2 >= 0 ? "+" : "") + D2.toFixed(1) + ")." +
+      (now && past.length && px > 0 ? " Before this season they scored " + (pg / px).toFixed(2) + " goals per xG; this season " + (now.x > 0 ? (now.g / now.x).toFixed(2) : "–") + "." : ""),
+      rows.length + " עונות: " + G + " שערים בלי פנדלים מ־" + X2.toFixed(1) + " xG (" + (D2 >= 0 ? "+" : "") + D2.toFixed(1) + ")." +
+      (now && past.length && px > 0 ? " לפני העונה: " + (pg / px).toFixed(2) + " שערים לכל xG; העונה " + (now.x > 0 ? (now.g / now.x).toFixed(2) : "–") + "." : ""));
+    host.innerHTML = "<div class='tp-h4'>" + esc(p.name) + bi(" · finishing by season", " · סיום לפי עונה") + "</div>" +
+      "<div class='pc-fkey'><span><i class='x'></i>npxG</span><span><i class='g'></i>" + bi("non-penalty goals", "שערים בלי פנדלים") + "</span><span>! = " + bi("outside the 90% band", "מחוץ לטווח ה־90%") + "</span></div>" +
+      bars + "<p class='tp-note'>" + note + "</p>";
+  }
+
   function renderAll(fromHash) {
     D = window.LL_DATA.seasons[season]; TP = window.LL_TEAMPAGE[season];
     if (!D) { document.getElementById("pcScatter").innerHTML = "<div class='empty'><b>Missing data for " + esc(season) + "</b></div>"; return; }
@@ -404,7 +597,7 @@
     if (cur) document.getElementById("pcFind").value = cur.name + " · " + cur.team;
     if (vsA) document.getElementById("pcA").value = vsA.name + " · " + vsA.team;
     if (vsB) document.getElementById("pcB").value = vsB.name + " · " + vsB.team;
-    renderScatter(); renderProfile(); renderVs(); renderBest();
+    renderScatter(); renderProfile(); renderVs(); renderBest(); renderCareer(); renderFinish();
     document.getElementById("pcBack").href = "index.html#" + encodeURIComponent(season) + "/players";
     document.getElementById("pcClubs").href = "compare.html#" + encodeURIComponent(season);
     if (cur) history.replaceState(null, "", "#" + season + "/" + encodeURIComponent(key(cur)));
@@ -439,6 +632,11 @@
       if (hk && (!cur || hk !== key(cur))) { var p = find(hk); if (p) select(p); }
     });
     loadSeason(season, function () { renderAll(true); });
+    var lazy = function () { loadAllSeasons(); };
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); lazy(); } }, { rootMargin: "600px 0px" });
+      ["pcCareerH", "pcFinishH"].forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); });
+    } else setTimeout(lazy, 1500);
   }
   start();
 })();

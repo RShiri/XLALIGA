@@ -225,6 +225,10 @@ XEPL keeps the same journal — a lesson in one repo usually applies to the othe
   two are in different groups, and "Other positions" in the similar list uses it to find cross-position look-alikes.
   Clicking a profile wedge or its label opens that stat's top 10 (`renderBoard`: same position or all outfield players,
   the current player's own rank added below when outside the top 10; a row opens that player's profile).
+  Sections 5 (Season by season) and 6 (Finishing v xG) need every season: when they scroll near the screen the page
+  loads the other `data/<s>.js` + `team_pages/<s>.js` (`loadAllSeasons`), builds each season's pool (`poolFor`, cached)
+  and finds the player by WhoScored `pid` (name fallback; mid-season moves are summed). Role score = mean percentile over
+  `ROLE[group]`. Finishing uses `npg` v `npxg` with a 90% Poisson band (xG ± 1.645·√xG).
 - **Style metrics come from the raw event files** (`style_metrics.py`, called per match by `build_team_pages.py`):
   block height (avg x of ball wins), high ball wins (x ≥ 62), counter-press (% of open-play losses won back within 5 s
   — counts only an explicit ball-winning action, so it runs low, ~9%), field tilt, possession (FotMob stat), long-ball %,

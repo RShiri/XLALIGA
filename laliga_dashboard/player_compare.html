@@ -10,11 +10,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Barlow:wght@400;500;600;700&display=swap" />
-<link rel="stylesheet" href="styles.css?v=39f8b6cb68" />
-<link rel="stylesheet" href="portfolio-theme.css?v=39f8b6cb68" />
-<link rel="stylesheet" href="team.css?v=39f8b6cb68" />
-<link rel="stylesheet" href="compare.css?v=39f8b6cb68" />
-<script src="portfolio-content.js?v=39f8b6cb68"></script>
+<link rel="stylesheet" href="styles.css?v=4023137a68" />
+<link rel="stylesheet" href="portfolio-theme.css?v=4023137a68" />
+<link rel="stylesheet" href="team.css?v=4023137a68" />
+<link rel="stylesheet" href="compare.css?v=4023137a68" />
+<script src="portfolio-content.js?v=4023137a68"></script>
 </head>
 <body class="laliga">
 <header class="site">
@@ -81,11 +81,27 @@
     For each position, the five players with the highest average percentile across the metrics that matter most for that
     role. Click a player to open their profile.</p>
   <div class="pc-best" id="pcBest"></div>
+
+  <!-- 5 · season by season -->
+  <h2 class="tp-h" id="pcCareerH" data-he="5 · עונה אחרי עונה">5 · Season by season</h2>
+  <p class="hint" data-he-html="השחקן שנבחר בכל עונה שיש לנו (מ־22/23), כל מדד כאחוזון מול אותה קבוצת עמדות באותה עונה: ירוק = מעל הממוצע, אדום = מתחת. למטה: מי השתפר והכי ירד מאז העונה הקודמת.">
+    The selected player in every season we have (from 22/23), each stat as a percentile against the same position group that
+    season: lime = above average, red = below. Below it: who improved and who dropped the most since last season.</p>
+  <div class="card cmp-card"><div id="pcCareer"></div></div>
+  <div class="pc-best pc-risers" id="pcRisers"></div>
+
+  <!-- 6 · finishing v xG -->
+  <h2 class="tp-h" id="pcFinishH" data-he="6 · סיום מול xG">6 · Finishing v xG</h2>
+  <p class="hint" data-he-html="כל נקודה היא שחקן: שערים בלי פנדלים מול ה־xG בלי פנדלים. על הקו = מבקיע בדיוק כמו המצבים שלו. הרצועה היא הטווח שבו מסיים ממוצע נוחת ב־90% מהמקרים, ולכן נקודה מעליה היא עונת סיום יוצאת דופן, שבדרך כלל לא נשמרת לאורך זמן. משמאל: אותו שחקן בכל העונות.">
+    Every dot is a player: non-penalty goals against non-penalty xG. On the line = scoring exactly what the chances were worth.
+    The band is where an average finisher lands 90% of the time, so a dot above it is an unusual finishing season, which rarely
+    lasts. Beside it: the selected player across every season.</p>
+  <div class="card cmp-card"><div id="pcFinish"></div></div>
 </main>
 <div id="tooltip" class="tooltip"></div>
 <footer class="site-foot"><span id="footNote"></span></footer>
 
 <script src="data/index.js?v=5799c525c8"></script>
-<script src="player_compare.js?v=39f8b6cb68"></script>
+<script src="player_compare.js?v=4023137a68"></script>
 </body>
 </html>
