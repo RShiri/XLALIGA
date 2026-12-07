@@ -62,8 +62,8 @@ def _dump(obj):
 # <link>/<script src>. Versioned together as one hash — they're edited together in practice,
 # and a single shared query string keeps this simple.
 ASSET_FILES = ["styles.css", "app.js", "control.js", "match.css", "match.js", "match_export.js",
-               "team.css", "team.js", "portfolio-theme.css", "portfolio-content.js"]
-HTML_FILES = ["index.html", "match.html", "team.html"]
+               "team.css", "team.js", "compare.css", "compare.js", "portfolio-theme.css", "portfolio-content.js"]
+HTML_FILES = ["index.html", "match.html", "team.html", "compare.html"]
 
 
 def _asset_version():

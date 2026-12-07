@@ -42,6 +42,8 @@ laliga_dashboard/              the website (static, no build step at view time)
   matches_detail/<id>.js       per-match shots/passes/dribbles/goals/lineups ← generated (SHIPPED)
   team.html team.js team.css   per-club Team page (XI, scouting report, goal maps, flanks, minutes)
   team_pages/<season>.js       its data, all 20 clubs per season ← build_team_pages.py (SHIPPED)
+  compare.html compare.js compare.css  "Compare all 20 clubs" page (reads team_pages + the season bundle)
+  style_metrics.py             club style counters from the RAW events (used by build_team_pages)
   database/                    CSV + sqlite exports ← generated
   build_data.py build_players.py build_match_details.py build_database.py build_shots.py  builders
   build_split.py               splits the builder outputs into data/index.js + data/<season>.js (run LAST)
@@ -199,6 +201,20 @@ XEPL keeps the same journal — a lesson in one repo usually applies to the othe
   Goal maps use the shooter's frame (x 100 = goal, y 100 = shooter's left); flank "allowed" is stored in the
   defending club's own frame. `build_team_pages.py` reads data.js → run after `build_data.py`, before `build_split.py`
   (whose `v` hash includes team_pages, and which versions team.html's assets).
+- **Club comparison page (`compare.html` + `compare.js` + `compare.css`)** — linked from the Teams tab call-out
+  (`#compareLink`, href set in `app.js renderTeams`) and the team page header (`#tpCompare`); URL `compare.html#<season>`.
+  Eight graphics: rank grid (every metric's 1..20 rank, `C` catalogue in compare.js: dir hi / lo / n = style, no good or
+  bad), one-metric strip, style map with presets (quadrant names are listed top-right, top-left, bottom-right,
+  bottom-left; "better" is always right / up, lower-is-better axes are flipped), position race (last column = latest
+  matchday with ≥5 games played; games brought forward from later rounds count there), club v club, where they win the
+  ball (smoothed 12x8 `winGrid`), pass networks (`net`: XI at average position, links ≥1.5 passes/game, from
+  `matches_detail` `recv`), and rolling-5 xG form. Hebrew for JS-drawn labels keys off `data-site-lang` (brand.js),
+  not `lang`/`dir`.
+- **Style metrics come from the raw event files** (`style_metrics.py`, called per match by `build_team_pages.py`):
+  block height (avg x of ball wins), high ball wins (x ≥ 62), counter-press (% of open-play losses won back within 5 s
+  — counts only an explicit ball-winning action, so it runs low, ~9%), field tilt, possession (FotMob stat), long-ball %,
+  short goal kicks, aerial %, fouls, plus the ball-win grid. Raw files are git-ignored: a clone without them gets `null`
+  for these and the page leaves them out. Reading ~1,700 raw files makes `build_team_pages.py` take ~1.5 min.
 - **Distance covered (Team Lab "avg km per game") is FotMob's team stat, not the scrape** — it's
   tracking data, so no WhoScored/Opta event ever carries it. `laliga/fetch_team_stats.py --season <s>`
   finds the "distance" entry among the team stats in FotMob's league payload (falls back to guessed

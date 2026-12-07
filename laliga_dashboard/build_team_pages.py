@@ -26,6 +26,8 @@ Coordinates are WhoScored 0-100, each team attacking towards x = 100, y = 100 on
 """
 import collections, glob, json, os, re, statistics
 
+from style_metrics import GX, GY, match_style
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 DETAIL_DIR = os.path.join(HERE, "matches_detail")
 OUT_DIR = os.path.join(HERE, "team_pages")
@@ -135,6 +137,8 @@ def main():
             "xg": 0.0, "xga": 0.0, "shots": 0, "shotsA": 0, "gf": 0, "ga": 0,
             "setGA": 0, "headGA": 0, "lateGA": 0, "bigA": 0, "box": 0, "boxA": 0, "ppda": [],
             "fastGF": 0, "setGF": 0, "headGF": 0,
+            "st": collections.Counter(), "tiltA": 0, "poss": [], "grid": [0] * (GX * GY),
+            "pairs": collections.Counter(), "made": collections.Counter(),
         })
         for m in S.get("matches") or []:
             if not m.get("played"):
@@ -147,6 +151,19 @@ def main():
                 continue
             name = {"home": m["home"], "away": m["away"]}
             other = {"home": "away", "away": "home"}
+            style = match_style(season, m["id"])
+            if style:
+                for sd in ("home", "away"):
+                    g = style[sd].pop("grid")
+                    tg = teams[name[sd]]["grid"]
+                    for i, v in enumerate(g):
+                        tg[i] += v
+                    teams[name[sd]]["st"].update(style[sd])
+                    teams[name[sd]]["tiltA"] += style[other[sd]]["tilt"]
+            poss = (m.get("stats") or {}).get("possession")
+            if poss and len(poss) == 2 and all(isinstance(v, (int, float)) for v in poss):
+                teams[name["home"]]["poss"].append(poss[0])
+                teams[name["away"]]["poss"].append(poss[1])
             for side in ("home", "away"):
                 T = teams[name[side]]
                 T["mp"] += 1
@@ -208,6 +225,9 @@ def main():
                 for p in d.get("passes") or []:
                     if not p.get("ok") or p.get("ex") is None:
                         continue
+                    if p.get("team") == side and p.get("recv") and p["recv"] != p.get("player"):
+                        T["pairs"][tuple(sorted((p["player"], p["recv"])))] += 1   # pass network, both directions
+                        T["made"][p["player"]] += 1
                     if p["x"] < 66.7 <= p["ex"]:          # completed pass into the final third
                         ch = channel(p["ey"])
                         if p.get("team") == side:
@@ -256,8 +276,21 @@ def main():
                 s = collections.Counter(r[4] for r in lst)
                 return {"zone": dict(z), "sit": dict(s), "head": sum(r[5] for r in lst)}
 
+            # pass network of the probable XI: nodes at average position, links = completed passes
+            # between the two players (either direction) per game; weak links are dropped
+            names = [p["name"] for p in xi if p.get("ap")]
+            idx = {n: i for i, n in enumerate(names)}
+            edges = []
+            for (a, b), c in T["pairs"].items():
+                if a in idx and b in idx and c / mp >= 1.5:
+                    edges.append([idx[a], idx[b], round(c / mp, 1)])
+            net = {"nodes": [[n, next(p["ap"] for p in xi if p["name"] == n), round(T["made"][n] / mp, 1),
+                              next(p.get("role") or p["pos"] for p in xi if p["name"] == n)] for n in names],
+                   "edges": sorted(edges, key=lambda e: -e[2])}
             out_teams[team] = {
                 "mp": T["mp"],
+                "winGrid": T["grid"] if sum(T["grid"]) else None,
+                "net": net,
                 "formations": [[s, n] for s, n in shapes],
                 "xi": xi,
                 "starters": starters,
@@ -277,9 +310,24 @@ def main():
                 "ppda": (sum(T["ppda"]) / len(T["ppda"])) if T["ppda"] else None,
                 "cross": T["crossMade"] / mp, "crossA": T["crossAllowed"] / mp,
             }
+            st = T["st"]
+
+            def pct(a, b):
+                return a / b * 100 if b else None
+            metric_rows[team].update({
+                "poss": (sum(T["poss"]) / len(T["poss"])) if T["poss"] else None,
+                "block": (st["def_x"] / st["def_n"]) if st["def_n"] else None,
+                "highTO": st["high_to"] / mp if st["def_n"] else None,
+                "long": pct(st["long"], st["passes"]),
+                "gkShort": pct(st["gk_short"], st["gk"]),
+                "tilt": pct(st["tilt"], st["tilt"] + T["tiltA"]),
+                "aerial": pct(st["aer_won"], st["aer"]),
+                "cpress": pct(st["regain"], st["losses"]),
+                "fouls": st["fouls"] / mp if st["def_n"] else None,
+            })
 
         # rank 1 = best in the league for each metric (direction per metric)
-        lower_better = {"xga", "ga", "shotsA", "bigA", "setGA", "headGA", "lateGA", "boxA", "ppda", "crossA"}
+        lower_better = {"xga", "ga", "shotsA", "bigA", "setGA", "headGA", "lateGA", "boxA", "ppda", "crossA", "fouls"}
         league = {}
         keys = sorted({k for r in metric_rows.values() for k in r})
         for k in keys:
@@ -290,7 +338,7 @@ def main():
             order = sorted(vals, key=lambda tv: tv[1], reverse=k not in lower_better)
             for i, (t, v) in enumerate(order, 1):
                 out_teams[t].setdefault("metrics", {})[k] = [round(v, 3), i]
-        payload = {"league": league, "n": len(out_teams), "teams": out_teams}
+        payload = {"league": league, "n": len(out_teams), "teams": out_teams, "grid": [GX, GY]}
         path = os.path.join(OUT_DIR, f"{season}.js")
         with open(path, "w", encoding="utf-8") as fh:
             fh.write("window.LL_TEAMPAGE=window.LL_TEAMPAGE||{};window.LL_TEAMPAGE[" + json.dumps(season) + "]=")

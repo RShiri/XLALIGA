@@ -319,6 +319,8 @@
   function renderTeams() {
     var host = document.getElementById("teamsGrid");
     if (!host) return;
+    var cmp = document.getElementById("compareLink");
+    if (cmp) cmp.href = "compare.html#" + encodeURIComponent(season);
     var rows = (D.standings || []).slice();
     if (!rows.length) { host.innerHTML = emptyHtml("No clubs yet this season", "", "עדיין אין קבוצות בעונה הזו", ""); return; }
     host.innerHTML = rows.map(function (r) {
