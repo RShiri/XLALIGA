@@ -65,6 +65,8 @@
     ["tilt", "press", "hi", "Field tilt", "שליטה בשטח", "% of final-third passes", "% מהמסירות בשליש האחרון", 1],
     ["aerial", "press", "hi", "Aerial duels won", "דו־קרבות אוויר", "% won", "% ניצחון", 1],
     ["fouls", "press", "lo", "Fouls", "עבירות", "committed / game", "למשחק", 1],
+    ["pressShot", "press", "hi", "Press to shot", "מלחץ לבעיטה", "high ball wins → shot within 10 s / game", "חטיפות גבוהות שהובילו לבעיטה תוך 10 שנ׳, למשחק", 2],
+    ["ownLoss", "press", "lo", "Losses in own third", "איבודים בשליש שלה", "open-play losses / game", "איבודים במשחק פתוח, למשחק", 1],
     ["poss", "style", "n", "Possession", "החזקת כדור", "% of the ball", "% מהכדור", 1],
     ["block", "style", "n", "Block height", "גובה הבלוק", "avg x of ball wins (0 = own goal)", "גובה ממוצע של חטיפות (0 = השער שלה)", 1],
     ["long", "style", "n", "Long balls", "כדורים ארוכים", "% of open-play passes", "% מהמסירות במשחק פתוח", 1],
@@ -331,14 +333,22 @@
   }
 
   /* ---------- 6 · where they win the ball ---------- */
-  var winMode = "rel";
+  var winMode = "rel", lossMode = "rel";
   function renderWins() {
+    heatMaps({ host: "cmpWins", field: "winGrid", mode: winMode, hot: "215,255,58", sort: function (a, b) { return (val(b, "block") || 0) - (val(a, "block") || 0); },
+      sub: function (t) { return fmt("block", val(t, "block")); }, line: function (t) { return val(t, "block"); } });
+  }
+  function renderLosses() {
+    heatMaps({ host: "cmpLosses", field: "lossGrid", mode: lossMode, hot: "255,42,77", sort: function (a, b) { return (val(a, "ownLoss") || 0) - (val(b, "ownLoss") || 0); },
+      sub: function (t) { return fmt("ownLoss", val(t, "ownLoss")) + (he() ? " בשליש שלה" : " in own third"); }, line: function () { return 33.3; } });
+  }
+  function heatMaps(o) {
     var gx = (TP.grid || [12, 8])[0], gy = (TP.grid || [12, 8])[1];
-    var list = teams().filter(function (t) { return TP.teams[t].winGrid; });
-    if (!list.length) { document.getElementById("cmpWins").innerHTML = "<div class='empty'>" + bi("No raw event data for this season", "אין נתוני אירועים גולמיים לעונה הזו") + "</div>"; return; }
+    var list = teams().filter(function (t) { return TP.teams[t][o.field]; });
+    if (!list.length) { document.getElementById(o.host).innerHTML = "<div class='empty'>" + bi("No raw event data for this season", "אין נתוני אירועים גולמיים לעונה הזו") + "</div>"; return; }
     var share = {}, lg = new Array(gx * gy).fill(0);
     list.forEach(function (t) {
-      var raw = TP.teams[t].winGrid, g = raw.map(function (_, i) {
+      var raw = TP.teams[t][o.field], g = raw.map(function (_, i) {
         // 3x3 smoothing (centre 4, sides 2, corners 1): a season is ~400 ball wins over 96 cells, raw cells are noise
         var cx = i % gx, cy = Math.floor(i / gx), s = 0, w = 0;
         for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
@@ -353,18 +363,18 @@
     });
     var maxAbs = 0, maxRel = 0;
     list.forEach(function (t) { share[t].forEach(function (v, i) { maxAbs = Math.max(maxAbs, v); maxRel = Math.max(maxRel, Math.abs(v - lg[i])); }); });
-    list.sort(function (a, b) { return (val(b, "block") || 0) - (val(a, "block") || 0); });
+    list.sort(o.sort);
     var cw = 105 / gx, ch = 68 / gy;
-    document.getElementById("cmpWins").innerHTML = list.map(function (t) {
+    document.getElementById(o.host).innerHTML = list.map(function (t) {
       var cells = share[t].map(function (v, i) {
         var cx = (i % gx) * cw, cy = 68 - (Math.floor(i / gx) + 1) * ch, fill;
-        if (winMode === "abs") fill = "rgba(215,255,58," + (v / maxAbs * 0.9).toFixed(2) + ")";
-        else { var d = (v - lg[i]) / maxRel; fill = d > 0 ? "rgba(215,255,58," + (d * 0.95).toFixed(2) + ")" : "rgba(159,208,255," + (-d * 0.8).toFixed(2) + ")"; }
+        if (o.mode === "abs") fill = "rgba(" + o.hot + "," + (v / maxAbs * 0.9).toFixed(2) + ")";
+        else { var d = (v - lg[i]) / maxRel; fill = d > 0 ? "rgba(" + o.hot + "," + (d * 0.95).toFixed(2) + ")" : "rgba(159,208,255," + (-d * 0.8).toFixed(2) + ")"; }
         return "<rect x='" + cx.toFixed(2) + "' y='" + cy.toFixed(2) + "' width='" + cw.toFixed(2) + "' height='" + ch.toFixed(2) + "' fill='" + fill + "'/>";
       }).join("");
-      var b = val(t, "block");
+      var b = o.line(t);
       var line = b != null ? "<line x1='" + (b * 1.05).toFixed(1) + "' y1='0' x2='" + (b * 1.05).toFixed(1) + "' y2='68' class='mini-block'/>" : "";
-      return miniCard(t, fmt("block", b), miniPitch(cells + line));
+      return miniCard(t, o.sub(t), miniPitch(cells + line));
     }).join("");
   }
 
@@ -425,6 +435,78 @@
     }).join("");
   }
 
+
+  /* ---------- 9 · game state: how they play when leading / level / trailing ---------- */
+  function renderState() {
+    var list = (D.standings || []).map(function (s) { return s.team; }).filter(function (t) { return TP.teams[t] && TP.teams[t].gameState; });
+    var S = [["lead", "Leading", "ביתרון"], ["level", "Level", "בתיקו"], ["trail", "Trailing", "בפיגור"]];
+    var maxV = 0.5;
+    list.forEach(function (t) { S.forEach(function (st) { var g = TP.teams[t].gameState[st[0]]; if (g[1] != null) maxV = Math.max(maxV, g[1], g[2]); }); });
+    var head = "<div class='gs-row gs-head'><span></span>" + S.map(function (st) { return "<span class='gs-h'>" + bi(st[1], st[2]) + "</span>"; }).join("") + "</div>";
+    var rows = list.map(function (t) {
+      var G2 = TP.teams[t].gameState, tot = S.reduce(function (a, st) { return a + G2[st[0]][0]; }, 0) || 1;
+      return "<div class='gs-row'><a class='gs-team' href='" + teamUrl(t) + "'>" + (crestUrl(t) ? "<img src='" + esc(crestUrl(t)) + "' width='16' height='16' alt=''>" : "") + esc(t) + "</a>" +
+        S.map(function (st) {
+          var g = G2[st[0]], pct = Math.round(g[0] / tot * 100);
+          if (g[1] == null) return "<span class='gs-cell empty'><em>" + pct + "%</em></span>";
+          var tip = t + " · " + st[1] + " " + g[0] + " min (" + pct + "%) · xG for " + g[1].toFixed(2) + " / 90 · xG against " + g[2].toFixed(2) + " / 90";
+          return "<span class='gs-cell' data-tip='" + esc(tip) + "'><span class='gs-track'><i class='gs-a' style='width:" + (g[2] / maxV * 50).toFixed(1) + "%'></i><i class='gs-f' style='width:" + (g[1] / maxV * 50).toFixed(1) + "%'></i></span>" +
+            "<b class='gs-d " + (g[1] >= g[2] ? "pos" : "neg") + "'>" + (g[1] - g[2] >= 0 ? "+" : "") + (g[1] - g[2]).toFixed(1) + "</b><em>" + pct + "%</em></span>";
+        }).join("") + "</div>";
+    }).join("");
+    document.getElementById("cmpState").innerHTML = head + rows;
+  }
+
+  /* ---------- 11 · pass sonar ---------- */
+  function renderSonar() {
+    var list = (D.standings || []).map(function (s) { return s.team; }).filter(function (t) { return TP.teams[t] && TP.teams[t].sonar; });
+    var maxS = 1;
+    list.forEach(function (t) { TP.teams[t].sonar.forEach(function (b) { maxS = Math.max(maxS, b[0]); }); });
+    var n = 16, step = 2 * Math.PI / n;
+    function colour(len) {   // short = pale blue, long = lime
+      var f = Math.max(0, Math.min(1, (len - 10) / 22));
+      return "rgb(" + Math.round(159 + (215 - 159) * f) + "," + Math.round(208 + (255 - 208) * f) + "," + Math.round(255 + (58 - 255) * f) + ")";
+    }
+    document.getElementById("cmpSonar").innerHTML = list.map(function (t) {
+      var son = TP.teams[t].sonar, g = "<circle cx='50' cy='50' r='44' class='son-ring'/><circle cx='50' cy='50' r='22' class='son-ring'/>" +
+        "<line x1='50' y1='4' x2='50' y2='96' class='son-ring'/><line x1='4' y1='50' x2='96' y2='50' class='son-ring'/>";
+      son.forEach(function (b, i) {
+        // bin 0 = straight at goal (drawn up), angles grow towards the club's left (drawn left)
+        // linear radius: the clubs differ by a few points per direction, a sqrt scale hides it
+        var r = (b[0] / maxS) * 44, a0 = i * step - step / 2 + 0.03, a1 = i * step + step / 2 - 0.03;
+        function pt(a) { return (50 - Math.sin(a) * r).toFixed(2) + "," + (50 - Math.cos(a) * r).toFixed(2); }
+        g += "<path d='M50,50 L" + pt(a0) + " A" + r.toFixed(2) + "," + r.toFixed(2) + " 0 0 0 " + pt(a1) + " Z' fill='" + colour(b[1]) + "' class='son-w'><title>" +
+          esc(b[0].toFixed(1) + "% of passes · avg " + b[1] + " m · " + b[2] + "% completed") + "</title></path>";
+      });
+      g += "<text x='50' y='3.2' class='son-lab'>" + (he() ? "↑ שער" : "↑ goal") + "</text>";
+      var fwd = son[0][0] + son[1][0] + son[15][0];
+      return miniCard(t, Math.round(fwd) + (he() ? "% קדימה" : "% forward"), "<svg viewBox='0 -2 100 100' class='mini-sonar'>" + g + "</svg>");
+    }).join("");
+  }
+
+  /* ---------- 12 · goal dependence ---------- */
+  function renderDepend() {
+    var P = (window.LL_PLAYERS || {})[season] || [];
+    if (!Array.isArray(P)) P = Object.keys(P).map(function (k) { return P[k]; });
+    var by = {};
+    P.forEach(function (p) { if (p.g > 0 && p.team) (by[p.team] = by[p.team] || []).push(p); });
+    var list = Object.keys(by).filter(function (t) { return TP.teams[t]; }).map(function (t) {
+      var ps = by[t].sort(function (a, b) { return b.g - a.g; }), tot = ps.reduce(function (a, p) { return a + p.g; }, 0);
+      return { t: t, ps: ps, tot: tot, top: ps[0].g / tot };
+    }).sort(function (a, b) { return b.top - a.top; });
+    var cols = ["#d7ff3a", "#9fd0ff", "#ffb020", "#c58cff"];
+    document.getElementById("cmpDepend").innerHTML = list.map(function (r) {
+      var segs = r.ps.slice(0, 4).map(function (p, i) {
+        return "<i style='width:" + (p.g / r.tot * 100).toFixed(1) + "%;background:" + cols[i] + "' data-tip='" + esc(p.name + " · " + p.g + " of " + r.tot + " goals") + "'></i>";
+      }).join("");
+      var rest = r.ps.slice(4).reduce(function (a, p) { return a + p.g; }, 0);
+      if (rest) segs += "<i class='dp-rest' style='width:" + (rest / r.tot * 100).toFixed(1) + "%' data-tip='" + esc((r.ps.length - 4) + " others · " + rest + " goals") + "'></i>";
+      return "<div class='dp-row'><a class='gs-team' href='" + teamUrl(r.t) + "'>" + (crestUrl(r.t) ? "<img src='" + esc(crestUrl(r.t)) + "' width='16' height='16' alt=''>" : "") + esc(r.t) + "</a>" +
+        "<div class='dp-bar'>" + segs + "</div><span class='dp-top'><b>" + Math.round(r.top * 100) + "%</b> " + esc(r.ps[0].name) + "</span>" +
+        "<span class='dp-n'>" + r.ps.length + " " + (he() ? "כובשים" : "scorers") + "</span></div>";
+    }).join("");
+  }
+
   /* ---------- wiring ---------- */
   function renderAll() {
     D = window.LL_DATA.seasons[season]; TP = window.LL_TEAMPAGE[season];
@@ -445,7 +527,9 @@
       });
     });
     renderGrid(); renderStrip(); renderMap(); renderRace(); renderVs(); renderWins(); renderNets(); renderForm();
+    renderState(); renderLosses(); renderSonar(); renderDepend();
     document.getElementById("cmpBack").href = "index.html#" + encodeURIComponent(season) + "/teams";
+    document.getElementById("cmpPlayers").href = "player_compare.html#" + encodeURIComponent(season);
     history.replaceState(null, "", "#" + season);
     document.getElementById("footNote").textContent = "Club comparison · season " + season + " · generated " + (IDX.generated || "");
   }
@@ -458,6 +542,13 @@
     document.getElementById("stripSel").addEventListener("change", function (e) { stripKey = e.target.value; renderStrip(); });
     document.getElementById("vsA").addEventListener("change", function (e) { vsA = e.target.value; renderVs(); });
     document.getElementById("vsB").addEventListener("change", function (e) { vsB = e.target.value; renderVs(); });
+    document.querySelectorAll("#lossMode .seg-btn").forEach(function (b) {
+      b.addEventListener("click", function () {
+        lossMode = b.getAttribute("data-m");
+        document.querySelectorAll("#lossMode .seg-btn").forEach(function (x) { x.classList.toggle("active", x === b); });
+        renderLosses();
+      });
+    });
     document.querySelectorAll("#winMode .seg-btn").forEach(function (b) {
       b.addEventListener("click", function () {
         winMode = b.getAttribute("data-m");

@@ -92,3 +92,80 @@ table.cmp-grid tbody tr:hover td { box-shadow: inset 0 1px 0 var(--text), inset 
 .ff-f { fill: none; stroke: #d7ff3a; stroke-width: 1; stroke-linejoin: round; }
 .ff-a { fill: none; stroke: #ff2a4d; stroke-width: 1; stroke-linejoin: round; }
 .fr.w { fill: #d7ff3a; } .fr.d { fill: #8a909c; } .fr.l { fill: #ff2a4d; }
+
+/* game state */
+.gs-chart { direction: ltr; display: grid; gap: 3px; }
+.gs-row { display: grid; grid-template-columns: 170px repeat(3, 1fr); gap: 10px; align-items: center; }
+.gs-head span { font-family: var(--font-label); text-transform: uppercase; letter-spacing: .06em; font-size: 12px; color: var(--muted); text-align: center; }
+.gs-team { display: flex; align-items: center; gap: 6px; color: var(--text); text-decoration: none; font-size: var(--fs-small); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gs-team:hover { color: var(--accent); }
+.gs-cell { position: relative; height: 22px; background: var(--plate-2); cursor: help; }
+.gs-track { position: absolute; left: 42px; right: 36px; top: 0; bottom: 0; }
+.gs-track::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--line-strong); }
+.gs-cell i { position: absolute; top: 4px; bottom: 4px; }
+.gs-cell .gs-f { left: 50%; background: var(--hatch-lime); }
+.gs-cell .gs-a { right: 50%; background: var(--hatch-red); }
+.gs-cell b { position: absolute; left: 4px; top: 2px; font: 700 14px var(--font-display); }
+.gs-d.pos { color: #d7ff3a; } .gs-d.neg { color: #ff2a4d; }
+.gs-cell em { position: absolute; right: 5px; top: 3px; font-style: normal; font-size: 11px; color: var(--muted); }
+.gs-cell.empty { cursor: default; opacity: .5; }
+
+/* sonar */
+.sonar-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.mini-sonar { width: 100%; height: auto; display: block; }
+.son-ring { fill: none; stroke: rgba(255, 255, 255, .12); stroke-width: .4; }
+.son-w { stroke: #0c0d10; stroke-width: .3; }
+.son-lab { font: 700 3.6px var(--font-label); fill: var(--muted); text-anchor: middle; direction: ltr; }
+
+/* goal dependence */
+#cmpDepend { direction: ltr; display: grid; gap: 4px; }
+.dp-row { display: grid; grid-template-columns: 170px 1fr 220px 80px; gap: 10px; align-items: center; font-size: var(--fs-small); }
+.dp-bar { display: flex; height: 16px; background: var(--plate-2); }
+.dp-bar i { display: block; height: 100%; border-right: 1px solid #0c0d10; cursor: help; }
+.dp-bar i.dp-rest { background: rgba(185, 191, 201, .35); }
+.dp-top { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+.dp-top b { color: var(--text); font-family: var(--font-display); font-size: 15px; }
+.dp-n { color: var(--muted); text-align: end; }
+
+/* player comparison page */
+.pc-filters { position: sticky; top: 0; z-index: 5; background: var(--bg, #0c0d10); padding: 8px 0; }
+.pc-count { color: var(--muted); font-size: var(--fs-small); }
+.pc-find input { background: var(--plate-2); color: var(--text); border: 1px solid var(--line-strong); padding: 6px 10px; min-width: 280px; font: inherit; }
+.pc-copy { background: var(--plate-2); }
+.pc-dot { cursor: pointer; }
+.pc-dot circle { stroke: #0c0d10; stroke-width: 1; opacity: .85; }
+.pc-dot.on circle { stroke: #fff; stroke-width: 2.5; opacity: 1; }
+.pc-dot:hover circle { stroke: #fff; stroke-width: 2; }
+.pc-name { font: 600 12px var(--font-label); fill: var(--text); text-transform: uppercase; letter-spacing: .02em; paint-order: stroke; stroke: #0c0d10; stroke-width: 3px; }
+.pc-head { display: flex; gap: 16px; align-items: center; margin-bottom: 8px; }
+.pc-photo { background: var(--plate-2); object-fit: cover; }
+.pc-photo.sm { margin-inline-end: 4px; }
+.pc-pname { font-family: var(--font-display); font-size: 30px; text-transform: uppercase; font-style: italic; }
+.pc-sub { color: var(--muted); font-size: var(--fs-small); display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.pc-kpis { display: flex; gap: 14px; margin-top: 6px; flex-wrap: wrap; }
+.pc-kpis span { color: var(--muted); font-size: 12px; text-transform: uppercase; font-family: var(--font-label); letter-spacing: .05em; }
+.pc-kpis b { font-family: var(--font-display); font-size: 22px; color: var(--text); margin-inline-end: 4px; }
+.pc-note { color: var(--muted-2); font-size: var(--fs-micro); margin-top: 4px; }
+.pc-body { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+@media (max-width: 860px) { .pc-body { grid-template-columns: 1fr; } }
+.pc-pizza { width: 100%; height: auto; display: block; max-width: 640px; }
+.pc-pizza path { stroke: #0c0d10; stroke-width: 1; cursor: help; }
+.pz-lab { font: 600 10px var(--font-label); fill: var(--muted); text-transform: uppercase; direction: ltr; }
+.pz-val { font: 800 11px var(--font-display); fill: #0c0d10; text-anchor: middle; direction: ltr; pointer-events: none; }
+.pc-sims { display: grid; gap: 6px; }
+.pc-sim { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; background: var(--plate-2); border: 0; color: var(--text);
+  padding: 8px 10px; text-align: start; cursor: pointer; font: inherit; width: 100%; }
+.pc-sim:hover { background: var(--plate); outline: 1px solid var(--accent); }
+.pc-sim span { display: grid; min-width: 0; }
+.pc-sim b { font-family: var(--font-display); text-transform: uppercase; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-sim em { font-style: normal; color: var(--muted); font-size: 12px; }
+.pc-sim > i { font: 800 18px var(--font-display); color: var(--accent); font-style: normal; }
+.pc-sim .pc-rank { color: var(--muted); font-size: 16px; }
+.pc-best { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.pc-best-col { display: grid; gap: 6px; align-content: start; }
+.pc-best-h { font-family: var(--font-display); text-transform: uppercase; font-size: 18px; border-bottom: 3px solid; padding-bottom: 4px; }
+.pc-best-h em { display: block; font-style: normal; font-family: var(--font-body, inherit); text-transform: none; font-size: 11px; color: var(--muted); }
+.pc-best .pc-sim { grid-template-columns: auto auto 1fr auto; }
+.pc-vsn { display: grid; gap: 2px; min-width: 0; }
+.pc-vsn span { color: var(--muted); font-size: 12px; }
+.vs-team.b .pc-vsn { text-align: end; }

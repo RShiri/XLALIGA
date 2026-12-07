@@ -210,6 +210,16 @@ XEPL keeps the same journal — a lesson in one repo usually applies to the othe
   ball (smoothed 12x8 `winGrid`), pass networks (`net`: XI at average position, links ≥1.5 passes/game, from
   `matches_detail` `recv`), and rolling-5 xG form. Hebrew for JS-drawn labels keys off `data-site-lang` (brand.js),
   not `lang`/`dir`.
+- **Comparison page, graphics 9–12** (same `compare.html`): game state (`gameState` {lead/level/trail: [mins, xgF/90, xgA/90]},
+  from `m.gt` + shot minutes), where they lose the ball (`lossGrid`, sorted by `ownLoss`), pass sonar (`sonar` 16 bins
+  [share %, avg m, completion %], bin 0 = forward, counter-clockwise = to the left) and goal dependence (scorer shares from
+  LL_PLAYERS). `pressShot` (high win → own shot within 10 s) and `ownLoss` (losses in own third, lower is better) are
+  in the press group of the rank grid.
+- **Player comparison page (`player_compare.html` + `player_compare.js`, styles in `compare.css`)** — linked from the
+  Players tab (`#playerCompareLink`) and the club comparison header; URL `player_compare.html#<season>/<Team @@ Player>`.
+  Position group = the code the player started in most (`team_pages` `ppos`, fallback `p.pos`): GK / CB / FB / CM / AM+wingers / FW.
+  Percentiles are per group among players past the minutes floor (auto = 30% of the most minutes, 90..900). Player map
+  scatter, percentile pizza + 6 most similar (distance between percentile vectors), player v player, best 5 per position.
 - **Style metrics come from the raw event files** (`style_metrics.py`, called per match by `build_team_pages.py`):
   block height (avg x of ball wins), high ball wins (x ≥ 62), counter-press (% of open-play losses won back within 5 s
   — counts only an explicit ball-winning action, so it runs low, ~9%), field tilt, possession (FotMob stat), long-ball %,
