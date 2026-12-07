@@ -178,19 +178,56 @@
       return { q: q, sim: c ? Math.max(0, 100 - Math.sqrt(d / c)) : 0 };
     }).sort(function (a, b) { return b.sim - a.sim; }).slice(0, n);
   }
+  // lower-is-better metrics are named by what a long wedge means
+  var PZ_LAB = { fouls: ["Rarely fouls", "מעט עבירות"], dispossessed: ["Ball security", "שמירה על הכדור"] };
   function pizza(p) {
-    var ks = metricsFor(p.grp), n = ks.length, R = 120, cx = 260, cy = 168, step = 2 * Math.PI / n, g = "";
-    [25, 50, 75, 100].forEach(function (r) { g += "<circle cx='" + cx + "' cy='" + cy + "' r='" + (r / 100 * R) + "' class='son-ring'/>"; });
+    // ring layout: wedges start at an inner hole (so short wedges stay readable), sit on a grey 100% track,
+    // and labels follow the circle (flipped on the lower half so they read upright)
+    var ks = metricsFor(p.grp), n = ks.length, R = 165, r0 = 28, W = 560, H = 440, cx = W / 2, cy = H / 2, step = 2 * Math.PI / n, gap = 0.012, g = "", labs = [], LH = 14;
+    function P(a, rr) { return (cx + Math.cos(a) * rr).toFixed(1) + "," + (cy + Math.sin(a) * rr).toFixed(1); }
+    function sector(a0, a1, ri, ro) {
+      return "M" + P(a0, ri) + " L" + P(a0, ro) + " A" + ro + "," + ro + " 0 0 1 " + P(a1, ro) + " L" + P(a1, ri) + " A" + ri + "," + ri + " 0 0 0 " + P(a0, ri) + " Z";
+    }
+    function wrap(t) {
+      if (t.length <= 11 || t.indexOf(" ") < 0) return [t];
+      var mid = t.length / 2, best = -1;
+      for (var q = 0; q < t.length; q++) if (t[q] === " " && (best < 0 || Math.abs(q - mid) < Math.abs(best - mid))) best = q;
+      return [t.slice(0, best), t.slice(best + 1)];
+    }
+    var rr = function (pc) { return r0 + (R - r0) * pc / 100; };
     ks.forEach(function (k, i) {
-      var pc = p.pct[k] == null ? 0 : p.pct[k], r = Math.max(3, pc / 100 * R), a0 = i * step - Math.PI / 2 + 0.025, a1 = (i + 1) * step - Math.PI / 2 - 0.025;
-      function pt(a, rr) { return (cx + Math.cos(a) * rr).toFixed(1) + "," + (cy + Math.sin(a) * rr).toFixed(1); }
-      g += "<path d='M" + cx + "," + cy + " L" + pt(a0, r) + " A" + r.toFixed(1) + "," + r.toFixed(1) + " 0 0 1 " + pt(a1, r) + " Z' fill='" + CCOL[M[k].c] + "' opacity='" + (0.35 + pc / 100 * 0.65).toFixed(2) +
-        "' data-tip='" + esc(M[k].en + ": " + fmt(k, v(p, k)) + (M[k].p90 ? " / 90" : "") + " · percentile " + pc) + "'/>";
-      var am = (a0 + a1) / 2, lx = cx + Math.cos(am) * (R + 16), ly = cy + Math.sin(am) * (R + 16);
-      g += "<text x='" + lx.toFixed(1) + "' y='" + (ly + 3).toFixed(1) + "' class='pz-lab' text-anchor='" + (Math.cos(am) > 0.05 ? "start" : Math.cos(am) < -0.05 ? "end" : "middle") + "'>" + esc(lab(k)) + "</text>";
-      if (pc >= 8) g += "<text x='" + (cx + Math.cos(am) * (r - 9)).toFixed(1) + "' y='" + (cy + Math.sin(am) * (r - 9) + 3).toFixed(1) + "' class='pz-val'>" + pc + "</text>";
+      var a0 = i * step - Math.PI / 2 + gap, a1 = (i + 1) * step - Math.PI / 2 - gap, am = (a0 + a1) / 2;
+      var pc = p.pct[k] == null ? null : p.pct[k], col = CCOL[M[k].c];
+      var tip = esc(lab(k) + ": " + (pc == null ? "–" : fmt(k, v(p, k)) + (M[k].p90 ? " / 90" : "") + " · " + (he() ? "אחוזון " : "percentile ") + pc));
+      g += "<path class='pz-track' d='" + sector(a0, a1, r0, R) + "' data-tip='" + tip + "'/>";
+      if (pc != null) g += "<path class='pz-wedge' d='" + sector(a0, a1, r0, Math.max(r0 + 3, rr(pc))) + "' fill='" + col + "' data-tip='" + tip + "'/>";
+      // value: inside the wedge end when there is room, else just past it in the wedge colour
+      if (pc != null) {
+        var inside = rr(pc) - r0 >= 34, rv = inside ? rr(pc) - 13 : rr(pc) + 12;
+        g += "<text x='" + (cx + Math.cos(am) * rv).toFixed(1) + "' y='" + (cy + Math.sin(am) * rv).toFixed(1) + "' class='pz-val" + (inside ? "" : " out") + "'" +
+          (inside ? "" : " style='fill:" + col + "'") + ">" + pc + "</text>";
+      }
+      labs.push({ lines: wrap(PZ_LAB[k] ? (he() ? PZ_LAB[k][1] : PZ_LAB[k][0]) : lab(k)), am: am, right: Math.cos(am) >= 0 });
     });
-    return "<svg viewBox='0 0 520 340' class='pc-pizza'>" + g + "</svg>";
+    // rings at 50 and 100 on top of the wedges, centre hole
+    g += "<circle cx='" + cx + "' cy='" + cy + "' r='" + rr(50) + "' class='pz-ring mid'/><circle cx='" + cx + "' cy='" + cy + "' r='" + R + "' class='pz-ring'/>";
+    g += "<circle cx='" + cx + "' cy='" + cy + "' r='" + (r0 - 3) + "' class='pz-hole'/>";
+    // horizontal labels: anchored away from the ring, then spread apart per side so two never overlap
+    [true, false].forEach(function (side) {
+      var L = labs.filter(function (o) { return o.right === side; });
+      L.forEach(function (o) { o.h = o.lines.length * LH; o.y = cy + Math.sin(o.am) * (R + 16); o.x = cx + Math.cos(o.am) * (R + 12); });
+      L.sort(function (u, w) { return u.y - w.y; });
+      for (var it = 0; it < 4; it++) {
+        for (var q = 1; q < L.length; q++) { var d = L[q - 1].y + (L[q - 1].h + L[q].h) / 2 + 3; if (L[q].y < d) L[q].y = d; }
+        for (q = L.length - 2; q >= 0; q--) { var u2 = L[q + 1].y - (L[q + 1].h + L[q].h) / 2 - 3; if (L[q].y > u2) L[q].y = u2; }
+      }
+      L.forEach(function (o) {
+        o.lines.forEach(function (t, li) {
+          g += "<text x='" + o.x.toFixed(1) + "' y='" + (o.y + (li - (o.lines.length - 1) / 2) * LH).toFixed(1) + "' class='pz-lab' text-anchor='" + (side ? "start" : "end") + "'>" + esc(t) + "</text>";
+        });
+      });
+    });
+    return "<svg viewBox='0 0 " + W + " " + H + "' class='pc-pizza' role='img' aria-label='" + esc(p.name) + "'>" + g + "</svg>";
   }
   function renderProfile() {
     var host = document.getElementById("pcProfile");
