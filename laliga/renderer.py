@@ -1380,6 +1380,7 @@ def _refresh_web_dashboard_db(match_data: dict | None = None, match_id: str | No
         ("wc_dashboard_database", "build_database.py", "database export"),
         ("wc_dashboard_player_lab", "build_player_lab.py", "player_lab per-team events"),
         ("wc_dashboard_team_pages", "build_team_pages.py", "team pages (team_pages/)"),
+        ("wc_dashboard_player_pages", "build_player_pages.py", "player profile extras (player_pages/)"),
         # MUST stay last: the site only loads data/index.js + data/<season>.js, which
         # build_split.py derives from data.js/players.js/shots.js. Without this step a
         # batch scrape (backfill.py / the scheduled tasks) rebuilds every builder output

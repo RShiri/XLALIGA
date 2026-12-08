@@ -11,6 +11,7 @@
   var tooltip = document.getElementById("tooltip");
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function profUrl(name) { return "player_compare.html#" + season + "/" + encodeURIComponent(team + " @@ " + name); }
   function f1(x) { return (Math.round(x * 10) / 10).toFixed(1); }
   function f2(x) { return (Math.round(x * 100) / 100).toFixed(2); }
   function bi(en, he, tag) { tag = tag || "span"; return "<" + tag + ' data-he="' + esc(he) + '">' + esc(en) + "</" + tag + ">"; }
@@ -171,9 +172,9 @@
         if (parts.length > 1 && /^(junior|jr\.?|filho|neto|sobrinho)$/i.test(last)) last = parts[0];
         var info = esc(p.name) + " · " + esc(role(p)) + (role(p) !== p.pos ? " (WhoScored: " + esc(p.pos) + ")" : "") +
           " · " + p.slot + "/" + T.formations[0][1] + (p.ap ? " · avg position " + p.ap[0] + " / " + p.ap[1] : "");
-        g += '<g class="tp-pl' + (role(p) !== p.pos ? " moved" : "") + '" data-tip="' + info + '"><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4.2"/>' +
+        g += '<a href="' + esc(profUrl(p.name)) + '"><g class="tp-pl' + (role(p) !== p.pos ? " moved" : "") + '" data-tip="' + info + '"><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4.2"/>' +
           '<text x="' + x.toFixed(1) + '" y="' + (y + 1.3).toFixed(1) + '" class="tp-pos">' + esc(role(p)) + "</text>" +
-          '<text x="' + x.toFixed(1) + '" y="' + (y + 8.6).toFixed(1) + '" class="tp-name">' + esc(last) + "</text></g>";
+          '<text x="' + x.toFixed(1) + '" y="' + (y + 8.6).toFixed(1) + '" class="tp-name">' + esc(last) + "</text></g></a>";
       });
     });
     g += '<text x="4" y="8" class="tp-shape">' + esc(T.formations[0][0]) + "</text>";
@@ -187,7 +188,7 @@
       "</th><th>" + bi("Pos", "עמדה") + "</th><th>" + bi("Starts", "פתיחות") + "</th><th>" + bi("Mins", "דקות") + "</th><th>" + bi("G", "ש") + "</th><th>" + bi("A", "ב") + "</th></tr></thead><tbody>" +
       T.starters.map(function (p, i) {
         var inXI = xi.some(function (q) { return q.name === p.name; });
-        return "<tr" + (inXI ? " class='tp-inxi'" : "") + "><td class='pos'>" + (i + 1) + "</td><td class='team'>" + esc(p.name) + "</td><td" + (p.role && p.role !== p.pos ? " class='tp-moved' title='WhoScored: " + esc(p.pos) + "'" : "") + ">" + esc(p.role || p.pos) +
+        return "<tr" + (inXI ? " class='tp-inxi'" : "") + "><td class='pos'>" + (i + 1) + "</td><td class='team'><a class='plink' href='" + esc(profUrl(p.name)) + "'>" + esc(p.name) + "</a></td><td" + (p.role && p.role !== p.pos ? " class='tp-moved' title='WhoScored: " + esc(p.pos) + "'" : "") + ">" + esc(p.role || p.pos) +
           "</td><td class='pts'>" + p.starts + "</td><td>" + p.mins + "</td><td>" + p.g + "</td><td>" + p.a + "</td></tr>";
       }).join("") + "</tbody></table>";
   }

@@ -507,6 +507,81 @@
     }).join("");
   }
 
+  /* ---------- 13 · set pieces (from LL_SHOTS: corners, free kicks and other set plays; penalties apart) ---------- */
+  var spSort = "diff";
+  function renderSetPieces() {
+    var S = (window.LL_SHOTS || {})[season] || [], SP = { "Corner": 1, "Set Piece": 1, "Free Kick": 1 }, T = {};
+    function rec(t) { return T[t] = T[t] || { f: [0, 0, 0], a: [0, 0, 0], pen: [0, 0], np: 0 }; }
+    S.forEach(function (x) {
+      if (!x.t || !x.o) return;
+      var f = rec(x.t), a = rec(x.o);
+      if (x.s === "Penalty") { f.pen[0]++; f.pen[1] += x.g ? 1 : 0; return; }
+      f.np += x.xg || 0;
+      if (!SP[x.s]) return;
+      f.f[0]++; f.f[1] += x.xg || 0; f.f[2] += x.g ? 1 : 0;
+      a.a[0]++; a.a[1] += x.xg || 0; a.a[2] += x.g ? 1 : 0;
+    });
+    var list = Object.keys(T).filter(function (t) { return TP.teams[t] && TP.teams[t].mp; }).map(function (t) {
+      var r = T[t], n = TP.teams[t].mp;
+      return { t: t, n: n, xf: r.f[1] / n, xa: r.a[1] / n, gf: r.f[2], ga: r.a[2], sf: r.f[0], sa: r.a[0], share: r.np ? r.f[1] / r.np * 100 : 0, pen: r.pen };
+    });
+    if (!list.length) { document.getElementById("cmpSet").innerHTML = "<div class='empty'>" + bi("No shot data for this season", "אין נתוני בעיטות לעונה הזו") + "</div>"; return; }
+    var key = { diff: function (r) { return r.xf - r.xa; }, att: function (r) { return r.xf; }, def: function (r) { return -r.xa; } }[spSort];
+    list.sort(function (a, b) { return key(b) - key(a); });
+    var mx = Math.max.apply(null, list.map(function (r) { return Math.max(r.xf, r.xa); })) || 1;
+    var seg = "<div class='seg' role='group' id='spSort'>" + [["diff", "Difference", "הפרש"], ["att", "Attacking", "התקפה"], ["def", "Defending", "הגנה"]].map(function (o) {
+      return "<button class='seg-btn" + (spSort === o[0] ? " active" : "") + "' data-s='" + o[0] + "'>" + bi(o[1], o[2]) + "</button>"; }).join("") + "</div>";
+    var head = "<div class='sp-row sp-head'><span></span><span>" + bi("xG against / game", "xG נגד למשחק") + "</span><span>" + bi("xG for / game", "xG בעד למשחק") + "</span><span>" + bi("goals", "שערים") + "</span><span>" + bi("share", "נתח") + "</span></div>";
+    var rows = list.map(function (r) {
+      var d = r.xf - r.xa;
+      return "<div class='sp-row'><a class='gs-team' href='" + teamUrl(r.t) + "'>" + (crestUrl(r.t) ? "<img src='" + esc(crestUrl(r.t)) + "' width='16' height='16' alt=''>" : "") + esc(r.t) + "</a>" +
+        "<div class='sp-bar a'><i style='width:" + (r.xa / mx * 100).toFixed(1) + "%;background:#ff2a4d' data-tip='" + esc(r.sa + " set-piece shots against, " + (r.xa * r.n).toFixed(1) + " xG, " + r.ga + " goals conceded") + "'></i><b>" + r.xa.toFixed(2) + "</b></div>" +
+        "<div class='sp-bar f'><i style='width:" + (r.xf / mx * 100).toFixed(1) + "%;background:#d7ff3a' data-tip='" + esc(r.sf + " set-piece shots, " + (r.xf * r.n).toFixed(1) + " xG, " + r.gf + " goals · penalties " + r.pen[1] + "/" + r.pen[0]) + "'></i><b>" + r.xf.toFixed(2) + "</b></div>" +
+        "<span class='sp-g'>" + r.gf + " – " + r.ga + " <em style='color:" + (d >= 0 ? "#d7ff3a" : "#ff2a4d") + "'>" + (d >= 0 ? "+" : "") + d.toFixed(2) + "</em></span>" +
+        "<span class='sp-sh' data-tip='" + esc("share of the club's non-penalty xG that came from set pieces") + "'>" + Math.round(r.share) + "%</span></div>";
+    }).join("");
+    document.getElementById("cmpSet").innerHTML = "<div class='cmp-controls'>" + seg + "</div>" + head + rows +
+      "<p class='tp-note'>" + bi("Set pieces = shots from corners, free kicks and other set plays (penalties left out; they are in the tooltip). Goals: scored – conceded, then the xG difference per game. Share = part of the club's non-penalty xG.",
+        "מצבים נייחים = בעיטות מקרנות, בעיטות חופשיות ומצבים נייחים אחרים (בלי פנדלים; הם מופיעים בטיפ). שערים: הבקיעה – ספגה, ואחריהם הפרש ה־xG למשחק. נתח = החלק מה־xG בלי פנדלים של הקבוצה.") + "</p>";
+    document.querySelectorAll("#spSort .seg-btn").forEach(function (b) { b.addEventListener("click", function () { spSort = b.getAttribute("data-s"); renderSetPieces(); }); });
+  }
+
+  /* ---------- 14 · home v away (from the season's played matches) ---------- */
+  function renderHomeAway() {
+    var T = {};
+    (D.matches || []).forEach(function (m) {
+      if (!m.played || m.hs == null) return;
+      [[m.home, m.hs, m.as, m.xg_home, m.xg_away, "h"], [m.away, m.as, m.hs, m.xg_away, m.xg_home, "a"]].forEach(function (q) {
+        var r = (T[q[0]] = T[q[0]] || { h: { n: 0, pts: 0, gf: 0, ga: 0, xf: 0, xa: 0, w: 0, d: 0, l: 0 }, a: { n: 0, pts: 0, gf: 0, ga: 0, xf: 0, xa: 0, w: 0, d: 0, l: 0 } })[q[5]];
+        r.n++; r.gf += q[1]; r.ga += q[2]; r.xf += q[3] || 0; r.xa += q[4] || 0;
+        if (q[1] > q[2]) { r.w++; r.pts += 3; } else if (q[1] === q[2]) { r.d++; r.pts += 1; } else r.l++;
+      });
+    });
+    var list = Object.keys(T).filter(function (t) { return T[t].h.n && T[t].a.n; }).map(function (t) {
+      var r = T[t]; return { t: t, h: r.h, a: r.a, ph: r.h.pts / r.h.n, pa: r.a.pts / r.a.n };
+    }).sort(function (x, y) { return (y.ph - y.pa) - (x.ph - x.pa); });
+    if (!list.length) { document.getElementById("cmpHome").innerHTML = "<div class='empty'>" + bi("No matches played yet", "עדיין לא שוחקו משחקים") + "</div>"; return; }
+    var W = 980, rh = 24, pl = 190, pr = 150, pt = 26, H = pt + list.length * rh + 10;
+    function X(v) { return pl + v / 3 * (W - pl - pr); }
+    var g = "";
+    [0, 1, 2, 3].forEach(function (t) { g += "<line x1='" + X(t) + "' x2='" + X(t) + "' y1='" + (pt - 6) + "' y2='" + (H - 6) + "' class='cmp-grid'/><text x='" + X(t) + "' y='" + (pt - 10) + "' class='cmp-lab mid'>" + t + "</text>"; });
+    list.forEach(function (r, i) {
+      var y = pt + i * rh + rh / 2, d = r.ph - r.pa;
+      function line(o, tag) { return tag + " " + o.w + "-" + o.d + "-" + o.l + ", " + (o.pts / o.n).toFixed(2) + " pts/game, goals " + o.gf + "-" + o.ga + ", xG " + (o.xf / o.n).toFixed(2) + "-" + (o.xa / o.n).toFixed(2) + " per game"; }
+      var tip = r.t + " · " + line(r.h, "home") + " · " + line(r.a, "away");
+      g += "<g data-tip='" + esc(tip) + "'><rect x='0' y='" + (y - rh / 2) + "' width='" + W + "' height='" + rh + "' class='ha-hit'/>" +
+        (crestUrl(r.t) ? "<image href='" + esc(crestUrl(r.t)) + "' x='8' y='" + (y - 8) + "' width='16' height='16'/>" : "") +
+        "<a href='" + teamUrl(r.t) + "'><text x='30' y='" + (y + 4) + "' class='ha-team'>" + esc(r.t) + "</text></a>" +
+        "<line x1='" + X(r.pa) + "' x2='" + X(r.ph) + "' y1='" + y + "' y2='" + y + "' class='ha-link'/>" +
+        "<circle cx='" + X(r.pa) + "' cy='" + y + "' r='6' fill='#9fd0ff'/><circle cx='" + X(r.ph) + "' cy='" + y + "' r='6' fill='#d7ff3a'/>" +
+        "<text x='" + (W - pr + 14) + "' y='" + (y + 4) + "' class='cmp-lab'>" + r.ph.toFixed(2) + " / " + r.pa.toFixed(2) + "</text>" +
+        "<text x='" + (W - 8) + "' y='" + (y + 4) + "' class='cmp-lab end' style='fill:" + (d >= 0 ? "var(--accent)" : "#ff2a4d") + "'>" + (d >= 0 ? "+" : "") + d.toFixed(2) + "</text></g>";
+    });
+    document.getElementById("cmpHome").innerHTML = "<svg viewBox='0 0 " + W + " " + H + "' class='cmp-svg'>" + g + "</svg>" +
+      "<div class='tp-legend'><span><i style='background:#d7ff3a'></i>" + bi("points per game at home", "נקודות למשחק בבית") + "</span><span><i style='background:#9fd0ff'></i>" + bi("points per game away", "נקודות למשחק בחוץ") + "</span></div>" +
+      "<p class='tp-note'>" + bi("Ordered by the gap between home and away. Hover a club for its record, goals and xG on each side.", "מסודר לפי הפער בין בית לחוץ. ריחוף מעל קבוצה מציג מאזן, שערים ו־xG בכל צד.") + "</p>";
+  }
+
   /* ---------- wiring ---------- */
   function renderAll() {
     D = window.LL_DATA.seasons[season]; TP = window.LL_TEAMPAGE[season];
@@ -527,7 +602,7 @@
       });
     });
     renderGrid(); renderStrip(); renderMap(); renderRace(); renderVs(); renderWins(); renderNets(); renderForm();
-    renderState(); renderLosses(); renderSonar(); renderDepend();
+    renderState(); renderLosses(); renderSonar(); renderDepend(); renderSetPieces(); renderHomeAway();
     document.getElementById("cmpBack").href = "index.html#" + encodeURIComponent(season) + "/teams";
     document.getElementById("cmpPlayers").href = "player_compare.html#" + encodeURIComponent(season);
     history.replaceState(null, "", "#" + season);
