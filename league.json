@@ -1,0 +1,27 @@
+{
+  "_doc": "Per-league identity. The ONLY league-specific config the shared dashboard core reads (laliga_dashboard/league.py, data/index.js LL_INDEX.league, tools/sync_core.py). Each league repo has its own copy; sync_core never overwrites it.",
+  "key": "laliga",
+  "pkg": "laliga",
+  "dash": "laliga_dashboard",
+  "png_dir": "laliga_png",
+  "crests": "team_logos/laliga",
+  "env": "LALIGA",
+  "name": "La Liga",
+  "name_he": "לה ליגה",
+  "brand": [
+    "La",
+    "Liga"
+  ],
+  "short": "LALIGA",
+  "xg_league": "LaLiga",
+  "fotmob_id": 87,
+  "format": "round_robin",
+  "accent": "#d7ff3a",
+  "palette": {
+    "accent": "#d7ff3a",
+    "accent_dim": "#96b328"
+  },
+  "aliases": [
+    "LaLiga"
+  ]
+}

@@ -90,6 +90,11 @@ def _run(argv: list[str]) -> int:
     return proc.returncode
 
 
+# Git Credential Manager can wait forever for a sign-in window nobody sees during an unattended run,
+# so pushes and pulls use the GitHub CLI's stored login instead (as XEPL / XUCL do).
+_GH_AUTH = ("-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential")
+
+
 def _git(*args: str) -> tuple[int, str]:
     proc = subprocess.run(["git", *args], cwd=REPO_ROOT, capture_output=True, text=True)
     return proc.returncode, (proc.stdout + proc.stderr).strip()
@@ -109,11 +114,11 @@ def _sync_and_push() -> tuple[int, str]:
 
     Without this, one commit pushed from anywhere else blocks every scheduled push forever
     (2026-10-06..11: four weekly runs scraped fine but never reached the site)."""
-    rc, out = _git("push")
+    rc, out = _git(*_GH_AUTH, "push")
     if rc == 0:
         return rc, out
     print(f"! push rejected, merging GitHub's commits first:\n{out[:300]}")
-    rc, out = _git("pull", "--no-rebase", "--no-edit", "--autostash")
+    rc, out = _git(*_GH_AUTH, "pull", "--no-rebase", "--no-edit", "--autostash")
     if rc != 0:
         _, conflicted = _git("diff", "--name-only", "--diff-filter=U")
         files = [f for f in conflicted.splitlines() if f.strip()]
@@ -137,7 +142,7 @@ def _sync_and_push() -> tuple[int, str]:
         rc, out = _git("commit", "--no-edit")
         if rc != 0:
             return rc, f"merge commit failed: {out}"
-    return _git("push")
+    return _git(*_GH_AUTH, "push")
 
 
 def main() -> None:
