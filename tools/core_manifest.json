@@ -1,0 +1,11 @@
+{
+  "_doc": "Files of the shared dashboard core, relative to the dashboard folder (laliga_dashboard/ here, epl_dashboard/ in XEPL, ...). XLALIGA holds the canonical copy; tools/sync_core.py copies them out. NOT core: generated data, winprob_params.js (per-league model), portfolio-content.js (per-project text), the legacy classic/preview/sample pages.",
+  "files": [
+    "index.html", "match.html", "team.html", "compare.html", "player_compare.html",
+    "app.js", "match.js", "match_export.js", "control.js", "team.js", "compare.js", "player_compare.js",
+    "styles.css", "match.css", "team.css", "compare.css", "portfolio-theme.css",
+    "league.py", "build_site.py", "build_split.py", "build_data.py", "build_players.py", "build_match_details.py",
+    "build_shots.py", "build_player_lab.py", "build_team_pages.py", "build_player_pages.py", "build_database.py",
+    "style_metrics.py", "xg_model.py"
+  ]
+}
