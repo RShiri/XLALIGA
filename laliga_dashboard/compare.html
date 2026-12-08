@@ -10,11 +10,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Barlow:wght@400;500;600;700&display=swap" />
-<link rel="stylesheet" href="styles.css?v=4023137a68" />
-<link rel="stylesheet" href="portfolio-theme.css?v=4023137a68" />
-<link rel="stylesheet" href="team.css?v=4023137a68" />
-<link rel="stylesheet" href="compare.css?v=4023137a68" />
-<script src="portfolio-content.js?v=4023137a68"></script>
+<link rel="stylesheet" href="styles.css?v=c758357da2" />
+<link rel="stylesheet" href="portfolio-theme.css?v=c758357da2" />
+<link rel="stylesheet" href="team.css?v=c758357da2" />
+<link rel="stylesheet" href="compare.css?v=c758357da2" />
+<script src="portfolio-content.js?v=c758357da2"></script>
 </head>
 <body class="laliga">
 <header class="site">
@@ -139,11 +139,23 @@
     Each club's goals by scorer (opponents' own goals left out): the top four scorers in colour, the rest in grey.
     Ordered from the club that leans most on one scorer.</p>
   <div class="card cmp-card"><div id="cmpDepend"></div></div>
+
+  <!-- 13 · set pieces -->
+  <h2 class="tp-h" data-he="13 · מצבים נייחים">13 · Set pieces</h2>
+  <p class="hint" data-he-html="כמה xG כל קבוצה מייצרת ממצבים נייחים (קרנות, בעיטות חופשיות) וכמה היא מאפשרת, למשחק. הפס הימני = בעד, השמאלי = נגד.">
+    How much xG each club creates from set pieces (corners, free kicks) and how much it allows, per game. Right bar = for, left bar = against.</p>
+  <div class="card cmp-card"><div id="cmpSet"></div></div>
+
+  <!-- 14 · home v away -->
+  <h2 class="tp-h" data-he="14 · בית מול חוץ">14 · Home v away</h2>
+  <p class="hint" data-he-html="נקודות למשחק בבית ובחוץ. קו ארוך = קבוצה שתלויה במגרש הביתי שלה.">
+    Points per game at home and away. A long line = a club that leans on its home ground.</p>
+  <div class="card cmp-card"><div id="cmpHome"></div></div>
 </main>
 <div id="tooltip" class="tooltip"></div>
 <footer class="site-foot"><span id="footNote"></span></footer>
 
-<script src="data/index.js?v=197cdfe800"></script>
-<script src="compare.js?v=4023137a68"></script>
+<script src="data/index.js?v=638b40afe3"></script>
+<script src="compare.js?v=c758357da2"></script>
 </body>
 </html>

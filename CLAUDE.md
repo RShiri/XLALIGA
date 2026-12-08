@@ -105,7 +105,8 @@ py laliga/render_missing.py --season 2025-26
 py laliga_dashboard/build_match_details.py && py laliga_dashboard/build_players.py \
   && py laliga_dashboard/build_database.py && py laliga_dashboard/build_shots.py \
   && py laliga_dashboard/build_data.py && py laliga_dashboard/build_player_lab.py \
-  && py laliga_dashboard/build_team_pages.py && py laliga_dashboard/build_split.py
+  && py laliga_dashboard/build_team_pages.py && py laliga_dashboard/build_player_pages.py \
+  && py laliga_dashboard/build_split.py
 ```
 **`build_split.py` must run last** (after build_data / build_players / build_shots): the site only
 loads `data/index.js` + `data/<season>.js`, so without it the dashboard silently shows the previous
@@ -229,6 +230,27 @@ XEPL keeps the same journal — a lesson in one repo usually applies to the othe
   loads the other `data/<s>.js` + `team_pages/<s>.js` (`loadAllSeasons`), builds each season's pool (`poolFor`, cached)
   and finds the player by WhoScored `pid` (name fallback; mid-season moves are summed). Role score = mean percentile over
   `ROLE[group]`. Finishing uses `npg` v `npxg` with a 90% Poisson band (xG ± 1.645·√xG).
+- **Player profile additions (player_compare.js, 2026-12):**
+  - Keepers: `gk_prev` (goals prevented = xGOT faced − conceded, per 90) and `save_pct` are derived in `DER`, only for
+    `grp === "GK"`; keepers get their own KPI row, ROLE.GK and a column in "Best by position".
+  - KPI "rating" is labelled **WhoScored rating** (it is WhoScored's, not FotMob's). Under 900 minutes the profile shows a
+    "Small sample" chip (`SMALL`).
+  - Labels on the player map and finishing chart share `placer()` (box avoidance).
+  - Sections 5–6 read **`data/players_all.js`** (`window.LL_PSEASONS = {fields, seasons:{s:{crests, rows}}}`, ~0.4 MB,
+    `pos` already resolved from team_pages `ppos`), written by `build_split.py` (`_players_all`), instead of loading every
+    season bundle. `poolFor` uses the full LL_PLAYERS when loaded, else these rows.
+  - "Where they play / Passing partners / Form, match by match" read **`player_pages/<season>.js`**
+    (`build_player_pages.py`: 12x8 touch grid `h`, top-6 `to`/`fr` completed-pass partners, `f` = every appearance
+    [id, date, opp, home, started, mins, rating, g, a, xg, xa, gf, ga]), loaded when a profile opens. Run it after
+    build_data.py, before build_split.py (its `v` hash includes these files). Heat colour is scaled to the 95th-percentile
+    cell so corner-flag touches don't wash it out.
+  - "Download image" (`exportProfile`): the pizza SVG with computed styles inlined, drawn on a canvas; its text is redrawn
+    with `fillText` so the web fonts apply. Colours come from what is on screen (works in both designs).
+  - Player names link to the profile everywhere: `app.js pLink/profUrl` (Players table, leaders, Standouts, spotlight,
+    radar head, Player Lab "Full profile →") and `team.js profUrl` (XI dots, starters table).
+- **Club comparison 13–14:** set pieces (`renderSetPieces`, from LL_SHOTS: Corner / Set Piece / Free Kick, penalties apart,
+  xG for/against per game, share of non-penalty xG) and home v away (`renderHomeAway`, points per game dumbbell from
+  `LL_DATA.matches`).
 - **Style metrics come from the raw event files** (`style_metrics.py`, called per match by `build_team_pages.py`):
   block height (avg x of ball wins), high ball wins (x ≥ 62), counter-press (% of open-play losses won back within 5 s
   — counts only an explicit ball-winning action, so it runs low, ~9%), field tilt, possession (FotMob stat), long-ball %,
@@ -268,12 +290,11 @@ XEPL keeps the same journal — a lesson in one repo usually applies to the othe
   `:has(.sc-val.win)`. Chart colour literals in app.js/match.js mirror the tokens (lime, pale-blue
   `#9fd0ff` for on-target/info, red negative); change both when changing the palette. The header
   readout (`#hudStatus`) only shows at >=1500px so the nine tabs fit.
-- **Current skin = "Telemetry"** (feat/dashboard-beta): void ground `#05070d` with a faint 48px grid, ONE
-  signal colour (cyan `#35e0ff`), all-sharp radii (2/3/4px), bracketed panel corners (`.card::before/::after`),
-  Chakra Petch for display/tabs/KPIs, IBM Plex Sans for body + tables (tabular figures), IBM Plex Mono for
-  readout labels; all from Google Fonts. The header readout (`#hudStatus`, filled in `renderAll`) only shows
-  at ≥1500px so the nine tabs fit. Chart colour literals in app.js/match.js mirror the tokens (cyan, pink
-  `#ff3d8b` for goals, mint `#3dffb0` positive, `#ff5c7a` negative); change both when changing the palette.
+- **Alternate design (brand "Switch design" button, `html[data-site-style="c"]`) lives in `portfolio-theme.css`.**
+  It re-colours chart literals through attribute selectors (`[fill="#d7ff3a"]`, `[style*="background:#9fd0ff"]`, …),
+  so new charts must put the palette literals in `fill` / `stroke` attributes or inline `background:` styles, not in
+  CSS classes, or they keep the Broadcast Kinetic colours in the other design. (An older "Telemetry" skin note was
+  removed: it is no longer in styles.css.)
 - **Rebuilding derived data in THIS clone needs `LALIGA_MATCH_DIR`** — the raw scrapes are
   git-ignored and absent here; point it at the dev copy before running the builders:
   `$env:LALIGA_MATCH_DIR = "..\XWORLDCUPTWIT\laliga\matches"`. The old

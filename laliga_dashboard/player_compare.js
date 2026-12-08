@@ -29,6 +29,8 @@
     if (D && D.crests && D.crests[t]) return D.crests[t];
     var S = window.LL_DATA.seasons;   // clubs from other seasons (relegated / promoted) once those bundles are loaded
     for (var s in S) if (S[s] && S[s].crests && S[s].crests[t]) return S[s].crests[t];
+    var A = window.LL_PSEASONS && window.LL_PSEASONS.seasons;
+    for (var s2 in A || {}) if (A[s2].crests && A[s2].crests[t]) return A[s2].crests[t];
     return "";
   }
   function key(p) { return p.team + " @@ " + p.name; }
@@ -64,24 +66,31 @@
     ["tackles", "def", "Tackles", "תיקולים", 1, 1, 2], ["interceptions", "def", "Interceptions", "חטיפות", 1, 1, 2],
     ["clearances", "def", "Clearances", "הרחקות", 1, 1, 2], ["aerials", "def", "Aerials won", "דו־קרבות אוויר שנוצחו", 1, 1, 2],
     ["fouls", "def", "Fouls", "עבירות", 1, -1, 2],
-    ["saves", "keep", "Saves", "הצלות", 1, 1, 2]
+    ["saves", "keep", "Saves", "הצלות", 1, 1, 2],
+    ["gk_prev", "keep", "Goals prevented", "שערים שנמנעו", 1, 1, 2], ["save_pct", "keep", "Save %", "אחוז הצלות", 0, 1, 0]
   ];
+  // keeper metrics derived from the scrape: goals prevented = xGOT faced − goals conceded; save % = saves / shots on target faced
+  var DER = {
+    gk_prev: function (p) { return p.grp === "GK" && p.gk_goals_prevented != null ? p.gk_goals_prevented : null; },
+    save_pct: function (p) { var n = (p.saves || 0) + (p.gk_goals_conceded || 0); return p.grp === "GK" && n > 0 ? p.saves / n * 100 : null; }
+  };
   var M = {}; MET.forEach(function (m) { M[m[0]] = { k: m[0], c: m[1], en: m[2], he: m[3], p90: !!m[4], dir: m[5], dp: m[6] }; });
   function lab(k) { return he() ? M[k].he : M[k].en; }
   function v(p, k) {
-    var raw = p[k];
+    var raw = DER[k] ? DER[k](p) : p[k];
     if (raw == null) return null;
     return M[k].p90 ? raw / p.mins * 90 : raw;
   }
   function fmt(k, x) { return x == null ? "–" : x.toFixed(M[k].dp); }
   // metrics shown for a player: keepers get saves, outfielders don't
-  function metricsFor(g) { return MET.map(function (m) { return m[0]; }).filter(function (k) { return g === "GK" ? ["saves", "passes", "pass_pct", "prog_passes", "touches", "clearances", "aerials"].indexOf(k) >= 0 : k !== "saves"; }); }
+  function metricsFor(g) { return MET.map(function (m) { return m[0]; }).filter(function (k) { return g === "GK" ? ["gk_prev", "save_pct", "saves", "passes", "pass_pct", "prog_passes", "touches", "clearances", "aerials"].indexOf(k) >= 0 : M[k].c !== "keep"; }); }
   var ROLE = {
     CB: ["tackles", "interceptions", "clearances", "aerials", "pass_pct", "prog_passes"],
     FB: ["tackles", "interceptions", "xa", "keyPasses", "prog_passes", "prog_carries", "dribbles"],
     CM: ["passes", "pass_pct", "prog_passes", "tackles", "interceptions", "xa", "xt_added_p90"],
     AM: ["xa", "keyPasses", "dribbles", "prog_carries", "npxg", "xt_added_p90", "g"],
-    FW: ["g", "npxg", "shots", "sot", "xa", "aerials"]
+    FW: ["g", "npxg", "shots", "sot", "xa", "aerials"],
+    GK: ["gk_prev", "save_pct", "saves", "pass_pct"]
   };
 
   /* ---------- pool + percentiles ---------- */
@@ -97,7 +106,14 @@
   function poolFor(s) {
     var ck = s + "|" + minsSel;
     if (POOLS[ck]) return POOLS[ck];
-    var P = (window.LL_PLAYERS || {})[s] || [], tp = window.LL_TEAMPAGE[s];
+    var P = (window.LL_PLAYERS || {})[s], tp = window.LL_TEAMPAGE[s];
+    if (!P && window.LL_PSEASONS && window.LL_PSEASONS.seasons[s]) {
+      // data/players_all.js: rows of PA_FIELDS, `pos` already resolved from team_pages ppos
+      var F = window.LL_PSEASONS.fields;
+      P = window.LL_PSEASONS.seasons[s].rows.map(function (r) { var o = {}; F.forEach(function (f, i) { o[f] = r[i]; }); return o; });
+      tp = null;
+    }
+    P = P || [];
     if (!Array.isArray(P)) P = Object.keys(P).map(function (k) { return P[k]; });
     var all = P.filter(function (p) { return p.mins > 0 && p.team; }).map(function (p) {
       var code = ((tp && tp.teams[p.team] && tp.teams[p.team].ppos) || {})[p.name] || p.pos;
@@ -140,6 +156,20 @@
   }
   function inGroup(p) { return group === "all" || p.grp === group; }
 
+  // name labels go right of the dot, or left / above / below when that spot is taken; null = no free spot
+  function placer(W, pl, pr) {
+    var boxes = [];
+    return function (cx, cy, txt) {
+      var w = txt.length * 7.2 + 4, opts = [[8, 4, "start"], [-8, 4, "end"], [8, -10, "start"], [8, 16, "start"], [-8, -10, "end"], [-8, 16, "end"]];
+      for (var i = 0; i < opts.length; i++) {
+        var o = opts[i], x0 = o[2] === "start" ? cx + o[0] : cx + o[0] - w, b = [x0, cy + o[1] - 11, x0 + w, cy + o[1] + 3];
+        if (b[2] > W - pr || b[0] < pl) continue;
+        if (!boxes.some(function (q) { return b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]; })) { boxes.push(b); return { x: cx + o[0], y: cy + o[1], a: o[2] }; }
+      }
+      return null;
+    };
+  }
+
   /* ---------- 1 · scatter ---------- */
   var PRE = [
     ["fin", "Finishing", "גימור", "npxg", "g"], ["cre", "Creators", "יוצרים", "keyPasses", "xa"],
@@ -166,11 +196,15 @@
     var scored = list.map(function (p) { return { p: p, s: rk(xs, v(p, pcX)) + rk(ys, v(p, pcY)) }; }).sort(function (a, b) { return b.s - a.s; });
     var named = {}; scored.slice(0, 10).forEach(function (o) { named[key(o.p)] = 1; });
     if (cur) named[key(cur)] = 1;
+    // the selected player claims a label spot first, then the standouts by rank; dots are drawn named-last
+    var place = placer(W, pl, pr), spot = {};
+    scored.map(function (o) { return o.p; }).sort(function (a, b) { return (cur && key(b) === key(cur) ? 1 : 0) - (cur && key(a) === key(cur) ? 1 : 0); })
+      .forEach(function (p) { if (named[key(p)]) spot[key(p)] = place(X(v(p, pcX)), Y(v(p, pcY)), p.name.toUpperCase()); });
     list.sort(function (a, b) { return (named[key(a)] ? 1 : 0) - (named[key(b)] ? 1 : 0); }).forEach(function (p) {
-      var x = X(v(p, pcX)), y = Y(v(p, pcY)), on = cur && key(cur) === key(p), nm = named[key(p)];
+      var x = X(v(p, pcX)), y = Y(v(p, pcY)), on = cur && key(cur) === key(p), nm = named[key(p)], sp = spot[key(p)];
       var tip = p.name + " (" + p.team + ", " + p.code + ") · " + M[pcX].en + " " + fmt(pcX, v(p, pcX)) + " · " + M[pcY].en + " " + fmt(pcY, v(p, pcY)) + " · " + p.mins + " min";
       g += "<g class='pc-dot" + (on ? " on" : "") + "' data-k='" + esc(key(p)) + "' data-tip='" + esc(tip) + "'><circle cx='" + x.toFixed(1) + "' cy='" + y.toFixed(1) + "' r='" + (on ? 7 : nm ? 5.5 : 4) +
-        "' fill='" + GCOL[p.grp] + "'/>" + (nm || on ? "<text x='" + (x + 8).toFixed(1) + "' y='" + (y + 4).toFixed(1) + "' class='pc-name'>" + esc(p.name) + "</text>" : "") + "</g>";
+        "' fill='" + GCOL[p.grp] + "'/>" + (sp ? "<text x='" + sp.x.toFixed(1) + "' y='" + sp.y.toFixed(1) + "' text-anchor='" + sp.a + "' class='pc-name'>" + esc(p.name) + "</text>" : "") + "</g>";
     });
     g += "<text x='" + (W - pr) + "' y='" + (H - 14) + "' class='cmp-axlab end'>" + esc(lab(pcX)) + (M[pcX].p90 ? " / 90" : "") + " →</text>" +
       "<text transform='translate(18," + pt + ") rotate(-90)' class='cmp-axlab end'>" + esc(lab(pcY)) + (M[pcY].p90 ? " / 90" : "") + " →</text>" +
@@ -230,7 +264,8 @@
             "<text x='" + bx.toFixed(1) + "' y='" + by.toFixed(1) + "' class='pz-val'>" + pc + "</text>";
         }
       }
-      labs.push({ k: k, lines: wrap(PZ_LAB[k] ? (he() ? PZ_LAB[k][1] : PZ_LAB[k][0]) : lab(k)), am: am, right: Math.cos(am) >= 0 });
+      var lt = PZ_LAB[k] ? (he() ? PZ_LAB[k][1] : PZ_LAB[k][0]) : lab(k);
+      labs.push({ k: k, lines: k === "npxg" ? [lt] : wrap(lt), am: am, right: Math.cos(am) >= 0 });   // "Non-penalty xG" stays on one line
     });
     // rings at 50 and 100 on top of the wedges, centre hole
     g += "<circle cx='" + cx + "' cy='" + cy + "' r='" + rr(50) + "' class='pz-ring mid'/><circle cx='" + cx + "' cy='" + cy + "' r='" + R + "' class='pz-ring'/>";
@@ -252,6 +287,16 @@
     });
     return "<svg viewBox='0 0 " + W + " " + H + "' class='pc-pizza' role='img' aria-label='" + esc(p.name) + "'>" + g + "</svg>";
   }
+  var SMALL = 900;   // minutes under which a profile is flagged as a small sample
+  function kpis(p) {
+    var rt = ["rating", p.rating != null ? (+p.rating).toFixed(2) : "–", "WhoScored rating", "ציון WhoScored", "Average WhoScored match rating (0-10), not FotMob's", "ממוצע ציוני המשחק של WhoScored (0-10), לא של FotMob"];
+    var L = p.grp === "GK"
+      ? [["gp", (p.gk_goals_prevented >= 0 ? "+" : "") + (p.gk_goals_prevented || 0).toFixed(1), "goals prevented", "שערים שנמנעו", "xG on target faced minus goals conceded", "xG למסגרת שספג פחות שערים שספג"],
+         ["sv", v(p, "save_pct") == null ? "–" : v(p, "save_pct").toFixed(0) + "%", "saves", "הצלות", (p.saves || 0) + " saves from " + ((p.saves || 0) + (p.gk_goals_conceded || 0)) + " shots on target", ""],
+         ["ga", p.gk_goals_conceded || 0, "conceded", "ספג", "", ""], rt]
+      : [["g", p.g, "goals", "שערים", "", ""], ["a", p.a, "assists", "בישולים", "", ""], ["xg", (p.xg || 0).toFixed(1), "xG", "xG", "", ""], ["xa", (p.xa || 0).toFixed(1), "xA", "xA", "", ""], rt];
+    return L.map(function (k) { return "<span" + (k[4] ? " data-tip='" + esc(he() && k[5] ? k[5] : k[4]) + "'" : "") + "><b>" + k[1] + "</b>" + esc(he() ? k[3] : k[2]) + "</span>"; }).join("");
+  }
   function renderProfile() {
     var host = document.getElementById("pcProfile");
     if (!cur) { host.innerHTML = "<div class='empty'>" + bi("Pick a player", "בחר שחקן") + "</div>"; return; }
@@ -260,9 +305,10 @@
     var head = "<div class='pc-head'>" + (p.photo ? "<img class='pc-photo' src='" + esc(p.photo) + "' alt='' width='64' height='64'>" : "") +
       "<div><b class='pc-pname'>" + esc(p.name) + "</b><div class='pc-sub'>" + (crestUrl(p.team) ? "<img src='" + esc(crestUrl(p.team)) + "' width='16' height='16' alt=''> " : "") +
       esc(p.team) + " · " + esc(p.code) + " · " + bi(gname[1], gname[2]) + " · " + p.mins + (he() ? " דקות" : " min") + "</div>" +
-      "<div class='pc-kpis'>" + [["g", p.g], ["a", p.a], ["xg", (p.xg || 0).toFixed(1)], ["xa", (p.xa || 0).toFixed(1)], ["rating", p.rating != null ? (+p.rating).toFixed(2) : "–"]]
-        .map(function (k) { return "<span><b>" + k[1] + "</b>" + ({ g: he() ? "שערים" : "goals", a: he() ? "בישולים" : "assists", xg: "xG", xa: "xA", rating: he() ? "ציון" : "rating" })[k[0]] + "</span>"; }).join("") +
-      "</div><div class='pc-note'>" + (he() ? "מול " + (peers - 1) + " שחקנים באותה עמדה" : "against " + (peers - 1) + " players in the same position") + "</div></div></div>";
+      "<div class='pc-kpis'>" + kpis(p) + "</div><div class='pc-note'>" + (he() ? "מול " + (peers - 1) + " שחקנים באותה עמדה" : "against " + (peers - 1) + " players in the same position") +
+      (p.mins < SMALL ? " <span class='pc-small' data-tip='" + esc(he() ? "פחות מ־" + SMALL + " דקות: כל משחק מזיז את האחוזונים" : "Under " + SMALL + " minutes: one game can move these percentiles a lot") + "'>" +
+        bi("Small sample · " + p.mins + " min", "מדגם קטן · " + p.mins + " דקות") + "</span>" : "") + "</div></div>" +
+      "<button class='seg-btn pc-export' id='pcExport'>" + bi("Download image", "הורדת תמונה") + "</button></div>";
     var legend = "<div class='tp-legend'>" + Object.keys(CAT).filter(function (c) { return metricsFor(p.grp).some(function (k) { return M[k].c === c; }); })
       .map(function (c) { return "<span><i style='background:" + CCOL[c] + "'></i>" + bi(CAT[c][0], CAT[c][1]) + "</span>"; }).join("") + "</div>";
     var anyOk = p.grp !== "GK", scope = anyOk ? simScope : "pos";
@@ -277,7 +323,8 @@
         ? bi("Players from other positions with the closest profile, with every outfield player as the yardstick: a full-back who plays like a midfielder, a midfielder who defends like a centre-back.",
              "שחקנים מעמדות אחרות עם הפרופיל הכי קרוב, כשכל שחקני השדה הם קנה המידה: מגן שמשחק כמו קשר, קשר שמגן כמו בלם.")
         : bi("Similarity = how close the two percentile profiles are (100 = identical).", "דמיון = כמה פרופילי האחוזונים קרובים (100 = זהים).")) + "</p></div></div>" +
-      "<div class='pc-board' id='pcBoard'>" + (boardK ? "" : "<p class='pc-hint'>" + bi("Click any wedge or stat name to see the league's top players in it.", "לחיצה על פלח או על שם מדד מציגה את השחקנים המובילים בליגה במדד הזה.") + "</p>") + "</div>";
+      "<div class='pc-board' id='pcBoard'>" + (boardK ? "" : "<p class='pc-hint'>" + bi("Click any wedge or stat name to see the league's top players in it.", "לחיצה על פלח או על שם מדד מציגה את השחקנים המובילים בליגה במדד הזה.") + "</p>") + "</div>" +
+      "<div class='pc-extra' id='pcExtra'></div>";
     host.querySelectorAll(".pc-sim").forEach(function (b) { b.addEventListener("click", function () { select(find(b.getAttribute("data-k"))); }); });
     host.querySelectorAll(".pc-scope .seg-btn").forEach(function (b) { b.addEventListener("click", function () { simScope = b.getAttribute("data-s"); renderProfile(); }); });
     host.querySelector(".pc-pizza").addEventListener("click", function (e) {
@@ -285,13 +332,168 @@
       boardK = t.getAttribute("data-k"); renderBoard(true);
     });
     if (boardK) renderBoard(false);
+    document.getElementById("pcExport").addEventListener("click", exportProfile);
+    renderExtra();
+  }
+
+  /* ---------- profile extras: where they play, passing partners, form (player_pages/<season>.js, on demand) ---------- */
+  var ppLoading = {};
+  function renderExtra() {
+    var host = document.getElementById("pcExtra"); if (!host || !cur) return;
+    var PP = (window.LL_PLAYERPAGE || {})[season];
+    if (!PP) {
+      host.innerHTML = "<div class='empty'>" + bi("Loading match data…", "טוען נתוני משחקים…") + "</div>";
+      if (!ppLoading[season]) { ppLoading[season] = 1; var s0 = season; load("player_pages/" + encodeURIComponent(s0) + ".js", function () { if (s0 === season) renderExtra(); }); }
+      return;
+    }
+    var r = PP[key(cur)];
+    if (!r) { host.innerHTML = ""; return; }
+    host.innerHTML = "<div class='pc-x3'><div class='pc-xcard'><div class='tp-h4'>" + bi("Where they play", "איפה הוא משחק") + "</div>" + heatSvg(r.h) +
+      "<p class='tp-note'>" + bi("Every touch this season, attacking left to right.", "כל הנגיעות העונה, בהתקפה משמאל לימין.") + "</p></div>" +
+      "<div class='pc-xcard'><div class='tp-h4'>" + bi("Passing partners", "שותפי מסירה") + "</div>" + partners(r) + "</div></div>" +
+      "<div class='pc-xcard'><div class='tp-h4'>" + bi("Form, match by match", "כושר, משחק אחר משחק") + "</div>" + formSvg(r.f) + "</div>";
+    host.querySelectorAll(".pc-pp[data-k]").forEach(function (b) { b.addEventListener("click", function () { var q = find(b.getAttribute("data-k")); if (q) select(q); }); });
+    host.querySelectorAll(".pc-fm[data-id]").forEach(function (b) { b.addEventListener("click", function () { location.href = "match.html#" + b.getAttribute("data-id"); }); });
+  }
+  function heatSvg(h) {
+    var W = 420, H = 272, GX = 12, GY = 8, cw = W / GX, ch = H / GY, g = "";
+    // scale to the 95th percentile cell, so corner-flag touches (set-piece takers) don't wash out the rest
+    var nz = h.filter(function (n) { return n > 0; }).sort(function (x, y) { return x - y; }), mx = nz.length ? nz[Math.floor((nz.length - 1) * 0.95)] : 1;
+    h.forEach(function (n, i) {
+      if (!n) return;
+      var a = Math.pow(Math.min(1, n / mx), 1.3);
+      g += "<rect x='" + ((i % GX) * cw).toFixed(1) + "' y='" + (Math.floor(i / GX) * ch).toFixed(1) + "' width='" + cw.toFixed(1) + "' height='" + ch.toFixed(1) + "' fill='#d7ff3a' fill-opacity='" + (a * 0.9).toFixed(2) + "'/>";
+    });
+    var L = "class='pc-pitch'";
+    g += "<rect x='1' y='1' width='" + (W - 2) + "' height='" + (H - 2) + "' " + L + "/><line x1='" + W / 2 + "' y1='1' x2='" + W / 2 + "' y2='" + (H - 1) + "' " + L + "/>" +
+      "<circle cx='" + W / 2 + "' cy='" + H / 2 + "' r='" + (H * 0.134) + "' " + L + "/>" +
+      "<rect x='1' y='" + (H * 0.21) + "' width='" + (W * 0.157) + "' height='" + (H * 0.58) + "' " + L + "/><rect x='" + (W - 1 - W * 0.157) + "' y='" + (H * 0.21) + "' width='" + (W * 0.157) + "' height='" + (H * 0.58) + "' " + L + "/>" +
+      "<rect x='1' y='" + (H * 0.37) + "' width='" + (W * 0.052) + "' height='" + (H * 0.26) + "' " + L + "/><rect x='" + (W - 1 - W * 0.052) + "' y='" + (H * 0.37) + "' width='" + (W * 0.052) + "' height='" + (H * 0.26) + "' " + L + "/>";
+    // WhoScored y runs bottom-up (y 100 = attacking left), so flip it to draw the pitch as seen from the main stand
+    return "<svg viewBox='0 0 " + W + " " + H + "' class='pc-heat'><g transform='translate(0," + H + ") scale(1,-1)'>" + g + "</g></svg>";
+  }
+  function partners(r) {
+    function col(list, title, he2) {
+      var mx = Math.max.apply(null, list.map(function (x) { return x[1]; }).concat([1]));
+      return "<div><div class='pc-pph'>" + bi(title, he2) + "</div>" + (list.length ? list.map(function (x) {
+        var k = cur.team + " @@ " + x[0], q = find(k), same = q && q.team === cur.team;
+        return "<button class='pc-pp'" + (same ? " data-k='" + esc(k) + "'" : " disabled") + "><span>" + esc(x[0]) + "</span><i><em style='background:#9fd0ff;width:" + (x[1] / mx * 100).toFixed(1) + "%'></em></i><b>" + x[1] + "</b></button>";
+      }).join("") : "<p class='tp-note'>–</p>") + "</div>";
+    }
+    return "<div class='pc-pp2'>" + col(r.to, "Passes to", "מוסר ל־") + col(r.fr, "Receives from", "מקבל מ־") + "</div>" +
+      "<p class='tp-note'>" + bi("Completed passes this season.", "מסירות מוצלחות העונה.") + "</p>";
+  }
+  // one column per appearance: bar = WhoScored rating, dot = xG + xA; colour of the strip under it = result
+  function formSvg(F) {
+    if (!F || !F.length) return "<p class='tp-note'>–</p>";
+    var W = 980, H = 220, pl = 34, pr = 40, pt = 14, pb = 40, n = F.length, cw = (W - pl - pr) / n;
+    var mxx = Math.max(1, Math.max.apply(null, F.map(function (m) { return m[9] + m[10]; })));
+    function Yr(r) { return H - pb - (Math.max(5, Math.min(10, r)) - 5) / 5 * (H - pt - pb); }
+    function Yx(x) { return H - pb - x / mxx * (H - pt - pb); }
+    var g = "";
+    [6, 7, 8, 9].forEach(function (t) { g += "<line x1='" + pl + "' x2='" + (W - pr) + "' y1='" + Yr(t) + "' y2='" + Yr(t) + "' class='cmp-grid'/><text x='" + (pl - 6) + "' y='" + (Yr(t) + 4) + "' class='cmp-lab end'>" + t + "</text>"; });
+    g += "<text x='" + (W - pr + 6) + "' y='" + (Yx(mxx) + 4) + "' class='cmp-lab'>" + mxx.toFixed(1) + "</text><text x='" + (W - pr + 6) + "' y='" + (Yx(0) + 4) + "' class='cmp-lab'>0</text>";
+    var pts = [], R5 = [], sum = 0, RES = { w: "#d7ff3a", d: "#8a8f99", l: "#ff2a4d" };
+    F.forEach(function (m, i) {
+      var x = pl + i * cw, rt = m[6], gf = m[11], ga = m[12], res = gf == null ? "" : gf > ga ? "w" : gf < ga ? "l" : "d";
+      sum += rt || 0; R5.push(rt);
+      var tip = m[1] + " · " + (m[3] ? "v " : "@ ") + m[2] + (gf == null ? "" : " " + gf + "-" + ga) + " · " + m[5] + "′" + (m[4] ? "" : " (sub)") + " · rating " + (rt == null ? "–" : rt.toFixed(1)) +
+        " · " + m[7] + "g " + m[8] + "a · xG " + m[9].toFixed(2) + " xA " + m[10].toFixed(2);
+      g += "<g class='pc-fm' data-id='" + esc(m[0]) + "' data-tip='" + esc(tip) + "'><rect x='" + x.toFixed(1) + "' y='" + pt + "' width='" + cw.toFixed(1) + "' height='" + (H - pt - pb + 12) + "' class='pc-fmhit'/>" +
+        (rt != null ? "<rect x='" + (x + cw * 0.18).toFixed(1) + "' y='" + Yr(rt).toFixed(1) + "' width='" + (cw * 0.64).toFixed(1) + "' height='" + (H - pb - Yr(rt)).toFixed(1) + "' fill='#9fd0ff' fill-opacity='" + (m[4] ? 0.8 : 0.35) + "'/>" : "") +
+        "<rect x='" + (x + cw * 0.18).toFixed(1) + "' y='" + (H - pb + 4) + "' width='" + (cw * 0.64).toFixed(1) + "' height='5' fill='" + RES[res || "d"] + "'/>" +
+        (m[7] ? "<text x='" + (x + cw / 2).toFixed(1) + "' y='" + (H - pb + 22) + "' class='cmp-lab mid pc-fg'>" + (m[7] > 1 ? m[7] + "⚽" : "⚽") + "</text>" : "") + "</g>";
+      pts.push((x + cw / 2).toFixed(1) + "," + Yx(m[9] + m[10]).toFixed(1));
+    });
+    // rolling 5-match rating
+    var roll = [];
+    F.forEach(function (m, i) {
+      var w = F.slice(Math.max(0, i - 4), i + 1).map(function (q) { return q[6]; }).filter(function (q) { return q != null; });
+      if (w.length) roll.push((pl + i * cw + cw / 2).toFixed(1) + "," + Yr(w.reduce(function (a, b) { return a + b; }, 0) / w.length).toFixed(1));
+    });
+    g += "<polyline points='" + roll.join(" ") + "' class='pc-fmroll' stroke='#d7ff3a'/><polyline points='" + pts.join(" ") + "' class='pc-fmx'/>" +
+      pts.map(function (q) { var c = q.split(","); return "<circle cx='" + c[0] + "' cy='" + c[1] + "' r='2.6' class='pc-fmdot'/>"; }).join("");
+    var rated = F.filter(function (m) { return m[6] != null; });
+    return "<svg viewBox='0 0 " + W + " " + H + "' class='cmp-svg pc-form'>" + g + "</svg>" +
+      "<div class='tp-legend'><span><i style='background:#9fd0ff'></i>" + bi("WhoScored rating (left axis; faded = came off the bench)", "ציון WhoScored (ציר שמאלי; חיוור = נכנס מהספסל)") + "</span>" +
+      "<span><i style='background:#d7ff3a'></i>" + bi("rolling 5-match rating", "ממוצע נע של 5 משחקים") + "</span>" +
+      "<span><i style='background:#ff9fd0'></i>" + bi("xG + xA (right axis)", "xG + xA (ציר ימני)") + "</span>" +
+      "<span><i style='background:#d7ff3a'></i>" + bi("win", "ניצחון") + " <i style='background:#8a8f99'></i>" + bi("draw", "תיקו") + " <i style='background:#ff2a4d'></i>" + bi("loss", "הפסד") + "</span></div>" +
+      "<p class='tp-note'>" + bi(n + " appearances, average rating " + (rated.length ? (rated.reduce(function (a, m) { return a + m[6]; }, 0) / rated.length).toFixed(2) : "–") + ". Click a match to open its Match Centre.",
+        n + " הופעות, ציון ממוצע " + (rated.length ? (rated.reduce(function (a, m) { return a + m[6]; }, 0) / rated.length).toFixed(2) : "–") + ". לחיצה על משחק פותחת את מרכז המשחק.") + "</p>";
+  }
+
+  /* ---------- profile as a PNG: the pizza SVG with computed styles inlined, text redrawn on the canvas so the
+     site's web fonts apply (an SVG drawn as an image can't use them) ---------- */
+  function exportProfile() {
+    var src = document.querySelector("#pcProfile .pc-pizza"); if (!src || !cur) return;
+    var p = cur, S = 2, CW = 1080, CH = 1180, cv = document.createElement("canvas");
+    cv.width = CW * S; cv.height = CH * S;
+    var ctx = cv.getContext("2d"); ctx.scale(S, S);
+    var clone = src.cloneNode(true), texts = [], catCol = {};
+    // the active site design may re-colour the wedges: take legend and accent colours from what is on screen
+    src.querySelectorAll(".pz-wedge").forEach(function (w) { catCol[M[w.getAttribute("data-k")].c] = getComputedStyle(w).fill; });
+    var acc = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#d7ff3a";
+    var orig = src.querySelectorAll("*"), cl = clone.querySelectorAll("*");
+    for (var i = 0; i < orig.length; i++) {
+      var cs = getComputedStyle(orig[i]), el = cl[i];
+      if (orig[i].tagName.toLowerCase() === "text") {
+        texts.push({ x: +orig[i].getAttribute("x"), y: +orig[i].getAttribute("y"), t: orig[i].textContent, anchor: orig[i].getAttribute("text-anchor") || cs.textAnchor,
+          font: cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily, fill: cs.fill, op: +cs.opacity, up: cs.textTransform === "uppercase" });
+        el.parentNode.removeChild(el); continue;
+      }
+      ["fill", "stroke", "stroke-width", "stroke-dasharray", "opacity"].forEach(function (k) { el.setAttribute(k, cs.getPropertyValue(k)); });
+      el.removeAttribute("class");
+    }
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    clone.setAttribute("width", 560); clone.setAttribute("height", 440);
+    var img = new Image(), url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(clone));
+    img.onload = function () {
+      var font = function (w, sz, fam) { return w + " " + sz + "px " + (fam === "d" ? "'Barlow Condensed', 'Arial Narrow', sans-serif" : "Barlow, Arial, sans-serif"); };
+      ctx.fillStyle = "#0c0d10"; ctx.fillRect(0, 0, CW, CH);
+      ctx.fillStyle = acc; ctx.fillRect(0, 0, CW, 8);
+      ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+      ctx.fillStyle = "#f2f3f5"; ctx.font = font(800, 64, "d"); ctx.fillText(p.name.toUpperCase(), 56, 104);
+      ctx.fillStyle = "#9aa0aa"; ctx.font = font(600, 24, "d");
+      var gr = GROUPS.filter(function (x) { return x[0] === p.grp; })[0] || ["", p.grp];
+      ctx.fillText((p.team + " · " + p.code + " · " + gr[1] + " · " + p.mins + " min · La Liga " + season.replace("-", "/")).toUpperCase(), 56, 144);
+      var tmp = document.createElement("div"); tmp.innerHTML = kpis(p);
+      var kx = 56;
+      tmp.querySelectorAll("span").forEach(function (sp) {
+        var b = sp.querySelector("b").textContent, l = sp.textContent.slice(b.length).toUpperCase();
+        ctx.fillStyle = "#f2f3f5"; ctx.font = font(800, 44, "d"); ctx.fillText(b, kx, 214); var w = ctx.measureText(b).width;
+        ctx.fillStyle = "#9aa0aa"; ctx.font = font(600, 18, "d"); ctx.fillText(l, kx + w + 8, 214); kx += w + 8 + ctx.measureText(l).width + 34;
+      });
+      var sc = 1.78, ox = (CW - 560 * sc) / 2, oy = 250;
+      ctx.drawImage(img, ox, oy, 560 * sc, 440 * sc);
+      texts.forEach(function (t) {
+        ctx.save(); ctx.globalAlpha = isNaN(t.op) ? 1 : t.op; ctx.fillStyle = t.fill; ctx.textBaseline = "middle";
+        ctx.textAlign = t.anchor === "middle" ? "center" : t.anchor === "end" ? "right" : "left";
+        ctx.font = t.font.replace(/(\d+(?:\.\d+)?)px/, function (m0, n) { return (+n * sc) + "px"; });
+        ctx.fillText(t.up ? t.t.toUpperCase() : t.t, ox + t.x * sc, oy + t.y * sc); ctx.restore();
+      });
+      var lx = 56, ly = CH - 92;
+      ctx.font = font(600, 20, "d"); ctx.textBaseline = "middle";
+      Object.keys(CAT).filter(function (c) { return metricsFor(p.grp).some(function (k) { return M[k].c === c; }); }).forEach(function (c) {
+        ctx.fillStyle = catCol[c] || CCOL[c]; ctx.fillRect(lx, ly - 8, 16, 16); ctx.fillStyle = "#c9ccd2"; ctx.fillText(CAT[c][0].toUpperCase(), lx + 24, ly); lx += 24 + ctx.measureText(CAT[c][0].toUpperCase()).width + 30;
+      });
+      ctx.fillStyle = "#6c717b"; ctx.font = font(500, 18, "b"); ctx.textBaseline = "alphabetic";
+      ctx.fillText("Percentile v " + gr[1].toLowerCase() + " with " + floor() + "+ minutes · 99 = best in the league at the position", 56, CH - 40);
+      ctx.textAlign = "right"; ctx.fillStyle = acc; ctx.font = font(800, 22, "d"); ctx.fillText("XLALIGA", CW - 56, CH - 40);
+      cv.toBlob(function (blob) {
+        var a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+        a.download = (p.name + "_" + season).replace(/[^A-Za-z0-9_-]+/g, "_") + ".png"; document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+      }, "image/png");
+    };
+    img.src = url;
   }
 
   /* leaderboard for one stat: opened by clicking a wedge or its label */
   function renderBoard(scroll) {
     var host = document.getElementById("pcBoard"), p = cur, k = boardK;
     if (!host || !p || !k || !M[k]) return;
-    var gk = k === "saves" || p.grp === "GK";
+    var gk = M[k].c === "keep" || p.grp === "GK";
     var scope = gk ? "pos" : boardScope, F = scope === "all" ? "pctAll" : "pct";
     var list = POOL.filter(function (q) { return v(q, k) != null && (scope === "all" ? q.grp !== "GK" : q.grp === p.grp); })
       .sort(function (a, b) { return (v(b, k) - v(a, k)) * M[k].dir || b.mins - a.mins; });
@@ -327,7 +529,7 @@
   function renderVs() {
     var host = document.getElementById("pcVs");
     if (!vsA || !vsB) { host.innerHTML = "<div class='empty'>" + bi("Pick two players", "בחר שני שחקנים") + "</div>"; return; }
-    var ks = MET.map(function (m) { return m[0]; }).filter(function (k) { return k !== "saves" || (vsA.grp === "GK" && vsB.grp === "GK"); });
+    var ks = MET.map(function (m) { return m[0]; }).filter(function (k) { return M[k].c !== "keep" || (vsA.grp === "GK" && vsB.grp === "GK"); });
     var cross = vsA.grp !== vsB.grp, sc = vsScale === "auto" ? (cross ? "all" : "pos") : vsScale, F = sc === "all" ? "pctAll" : "pct";
     var scaleBar = "<div class='cmp-controls pc-vs-scale'><div class='seg' role='group'>" +
       [["pos", "v own position", "מול העמדה של כל אחד"], ["all", "v all outfield players", "מול כל שחקני השדה"]].map(function (o) {
@@ -358,7 +560,7 @@
 
   /* ---------- 4 · best by position ---------- */
   function renderBest() {
-    document.getElementById("pcBest").innerHTML = ["CB", "FB", "CM", "AM", "FW"].map(function (g) {
+    document.getElementById("pcBest").innerHTML = ["GK", "CB", "FB", "CM", "AM", "FW"].map(function (g) {
       var ks = ROLE[g], gname = GROUPS.filter(function (x) { return x[0] === g; })[0];
       var top = POOL.filter(function (p) { return p.grp === g; }).map(function (p) {
         var s = 0; ks.forEach(function (k) { s += p.pct[k] || 0; }); return { p: p, s: s / ks.length };
@@ -393,15 +595,12 @@
      Other seasons' bundles load on demand (when these sections come into view), then the same player is found in
      each season by WhoScored player id (falling back to the name) and ranked against that season's position group. */
   var SEASONS = Object.keys(IDX.seasons).sort(), allLoading = false;
-  function seasonsReady() { return SEASONS.every(function (s) { return (window.LL_PLAYERS || {})[s] && window.LL_TEAMPAGE[s]; }); }
+  // one slim file (data/players_all.js, ~0.4 MB) carries every season's player stats for sections 5-6
+  function seasonsReady() { return !!window.LL_PSEASONS || SEASONS.every(function (s) { return (window.LL_PLAYERS || {})[s] && window.LL_TEAMPAGE[s]; }); }
   function loadAllSeasons() {
     if (allLoading || seasonsReady()) return;
     allLoading = true;
-    var todo = SEASONS.slice();
-    (function next() {
-      if (!todo.length) { allLoading = false; renderCareer(); renderFinish(); return; }
-      loadSeason(todo.shift(), next);
-    })();
+    load("data/players_all.js", function () { allLoading = false; renderCareer(); renderFinish(); });
   }
   function sLab(s) { return s.slice(2, 4) + "/" + s.slice(5, 7); }
   function sameIn(p, s) {
@@ -412,8 +611,8 @@
     c.sort(function (a, b) { return b.mins - a.mins; });
     if (c.length === 1) return c[0];
     var t = Object.assign({}, c[0]);
-    MET.concat([["npg"], ["xg"], ["mp"]]).forEach(function (m) {
-      var k = m[0]; if (k === "pass_pct" || k === "xt_added_p90") return;
+    MET.concat([["npg"], ["xg"], ["mp"], ["gk_goals_prevented"], ["gk_goals_conceded"]]).forEach(function (m) {
+      var k = m[0]; if (k === "pass_pct" || k === "xt_added_p90" || DER[k]) return;
       t[k] = c.reduce(function (a, q) { return a + (q[k] || 0); }, 0);
     });
     t.mins = c.reduce(function (a, q) { return a + q.mins; }, 0); t.pct = null; t.moved = c.map(function (q) { return q.team; });
@@ -513,17 +712,7 @@
     var named = {}; list.slice().sort(function (a, b) { return Math.abs(diff(b)) - Math.abs(diff(a)); }).slice(0, 8).forEach(function (p) { named[key(p)] = 1; });
     list.slice().sort(function (a, b) { return b.npxg - a.npxg; }).slice(0, 4).forEach(function (p) { named[key(p)] = 1; });
     if (cur) named[key(cur)] = 1;
-    // name labels go right of the dot, or left / above / below when that spot is taken
-    var boxes = [];
-    function place(cx, cy, txt) {
-      var w = txt.length * 7.2 + 4, h = 14, opts = [[8, 4, "start"], [-8, 4, "end"], [8, -10, "start"], [8, 16, "start"], [-8, -10, "end"]];
-      for (var i = 0; i < opts.length; i++) {
-        var o = opts[i], x0 = o[2] === "start" ? cx + o[0] : cx + o[0] - w, b = [x0, cy + o[1] - 11, x0 + w, cy + o[1] + 3];
-        if (b[2] > W - pr || b[0] < pl) continue;
-        if (!boxes.some(function (q) { return b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]; })) { boxes.push(b); return { x: cx + o[0], y: cy + o[1], a: o[2] }; }
-      }
-      return null;
-    }
+    var place = placer(W, pl, pr);
     list.sort(function (a, b) { return (named[key(a)] ? 1 : 0) - (named[key(b)] ? 1 : 0); }).forEach(function (p) {
       var cx = X(p.npxg), cy = Y(p.npg || 0), on = cur && key(cur) === key(p), d = diff(p), nm = named[key(p)] && place(cx, cy, p.name.toUpperCase());
       var tip = p.name + " (" + p.team + ") · " + (p.npg || 0) + " non-penalty goals from " + p.npxg.toFixed(1) + " npxG (" + (d >= 0 ? "+" : "") + d.toFixed(1) + ") · " + (p.shots || 0) + " shots";

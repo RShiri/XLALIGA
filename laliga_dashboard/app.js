@@ -93,6 +93,9 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
     });
   }
+  // every player name links to their profile on the player comparison page
+  function profUrl(p) { return "player_compare.html#" + season + "/" + encodeURIComponent(p.team + " @@ " + p.name); }
+  function pLink(p, inner) { return '<a class="plink" href="' + esc(profUrl(p)) + '" title="Open the player profile">' + (inner == null ? esc(p.name) : inner) + "</a>"; }
   // One empty-state shape everywhere: what is missing + what to do about it.
   function emptyHtml(title, action, heTitle, heAction) {
     return '<div class="empty"><b' + (heTitle ? ' data-he="' + esc(heTitle) + '"' : "") + ">" + esc(title) + "</b>" +
@@ -871,7 +874,7 @@
       if (!p) return "";
       var v = fmt ? fmt(p[key]) : p[key];
       return '<div class="stat"><div class="v accent">' + v + '</div><div class="k">' + label +
-        '<br><span style="color:var(--text)">' + esc(p.name) + "</span> · " + esc(p.team) + "</div></div>";
+        '<br><span style="color:var(--text)">' + pLink(p) + "</span> · " + esc(p.team) + "</div></div>";
     }
     wrap.innerHTML = top("g", "Top scorer") + top("a", "Most assists") +
       top("xg", "Highest xG", function (v) { return v.toFixed(2); }) +
@@ -883,7 +886,7 @@
     if (!PLAYERS.length) { host.innerHTML = emptyHtml("No player data yet", "Player stats appear once matches are deep-scraped."); return; }
     function rows(list, valFn, subFn, cls) {
       var html = list.slice(0, 8).map(function (p) {
-        return '<div class="fin-row"><div class="nm">' + logoImg(p.team) + "<span>" + esc(p.name) +
+        return '<div class="fin-row"><div class="nm">' + logoImg(p.team) + "<span>" + pLink(p) +
           '</span></div><div class="fin-stat">' + (subFn ? '<span class="sub">' + subFn(p) + "</span>" : "") +
           '<span class="lb-val ' + (cls || "") + '">' + valFn(p) + "</span></div></div>";
       }).join("");
@@ -1127,7 +1130,7 @@
       var sv = +spot[statKey] || 0, sz = sd ? (sv - mean) / sd : 0;
       var better = Math.min(99, Math.round(100 * rows.filter(function (p) { return (+p[statKey] || 0) < sv; }).length / n));
       setHTML("soSpotlight",
-        '<div class="so-spot"><span class="so-spot-tag">spotlight</span> <b>' + esc(spot.name) + "</b> (" + esc(spot.team) +
+        '<div class="so-spot"><span class="so-spot-tag">spotlight</span> <b>' + pLink(spot) + "</b> (" + esc(spot.team) +
         (spot.pos ? ", " + esc(spot.pos) : "") + ") — <b>" + soFmt(sv, dp) + "</b> " + esc(label.toLowerCase()) +
         ', <b style="color:' + (sz >= 0 ? "var(--good)" : "var(--bad)") + '">' + (sz >= 0 ? "+" : "") + sz.toFixed(1) +
         "σ</b> " + (sz >= 0 ? "over" : "below") + " average — better than <b>" + better + "%</b> of " +
@@ -1143,7 +1146,7 @@
     var maxZ = Math.max.apply(null, top.map(function (t) { return t.z; }).concat([0.001]));
     setHTML("soStandouts", '<div class="so-bars">' + top.map(function (t) {
       var pct = Math.max(2, 100 * t.z / maxZ), hot = t.z >= 2;
-      return '<div class="so-bar-row"><div class="nm">' + logoImg(t.p.team) + "<span>" + esc(t.p.name) + "</span></div>" +
+      return '<div class="so-bar-row"><div class="nm">' + logoImg(t.p.team) + "<span>" + pLink(t.p) + "</span></div>" +
         '<div class="so-bar-track"><div class="so-bar-fill" style="width:' + pct.toFixed(1) + "%;background:" + (hot ? "#d7ff3a" : "var(--accent-2)") + '"></div></div>' +
         '<div class="so-bar-val">' + soFmt(t.v, dp) + ' <span class="so-z">' + (t.z >= 0 ? "+" : "") + t.z.toFixed(1) + "σ</span></div></div>";
     }).join("") + "</div>");
@@ -1326,7 +1329,7 @@
     if (!pl) { host.innerHTML = '<p class="hint">No player matches "' + esc(soState.player) + '".</p>'; return; }
     var grp = soPosGroup(pl.pos);
     var grpLabel = { FWD: "attackers", MID: "midfielders", DEF: "defenders", GK: "goalkeepers", OTH: "outfield players" }[grp] || "peers";
-    host.innerHTML = '<div class="so-radar-head"><b>' + esc(pl.name) + "</b> · " + esc(pl.team) +
+    host.innerHTML = '<div class="so-radar-head"><b>' + pLink(pl) + "</b> · " + esc(pl.team) +
       (pl.pos ? " · " + esc(pl.pos) : "") + " — percentiles vs other " + grpLabel + " (450+ min)</div>" + radarSVG(pl);
   }
 
@@ -2311,7 +2314,7 @@
     var body = rows.map(function (p, i) {
       return "<tr><td class='pos'>" + (i + 1) + "</td>" +
         "<td class='team'><div class='team-cell'>" + photoImg(p) + logoImg(p.team) +
-          "<span class='nm-wrap'><span class='nm'>" + esc(p.name) + "</span><span class='sub'>" + esc(p.team) + "</span></span></div></td>" +
+          "<span class='nm-wrap'><span class='nm'>" + pLink(p) + "</span><span class='sub'>" + esc(p.team) + "</span></span></div></td>" +
         "<td>" + (p.mp || 0) + "</td><td>" + (p.g || 0) + "</td><td>" + (p.a || 0) + "</td>" +
         "<td>" + (p.npg != null ? p.npg : "–") + "</td>" +
         "<td>" + (p.xg != null ? p.xg.toFixed(2) : "–") + "</td><td>" + (p.xa != null ? p.xa.toFixed(2) : "–") + "</td>" +
@@ -2622,7 +2625,8 @@
     var pc = cmpName ? plFind(cmpTeam, cmpName) : null;
     document.getElementById("plSelectedHead").innerHTML =
       '<span class="pl-sel pl-sel-a">' + photoImg(main) + esc(main.name) + "</span>" +
-      (pc ? '<span class="pl-vs">vs</span><span class="pl-sel pl-sel-b">' + photoImg(pc) + esc(pc.name) + "</span>" : "");
+      (pc ? '<span class="pl-vs">vs</span><span class="pl-sel pl-sel-b">' + photoImg(pc) + esc(pc.name) + "</span>" : "") +
+      pLink(main, '<span data-he="פרופיל מלא ←">Full profile →</span>').replace('class="plink"', 'class="plink pl-prof"');
     function rtg(q) { return q.rating ? q.rating.toFixed(2) : "&ndash;"; }
     // Percentile pool matches the radar's: 450+ minutes so a two-game cameo doesn't skew the
     // scale, falling back to everyone if the season's too young for that floor to leave anyone.
