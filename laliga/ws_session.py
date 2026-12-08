@@ -13,11 +13,11 @@ What this does instead:
   * A real window placed off-screen by default (headless Chrome is the easiest thing to flag); set
     WS_HEADLESS=1 to go headless, WS_VISIBLE=1 to put the window on screen.
   * A random pause before every navigation (PAUSE seconds).
-  * A budget: at most MAX_PER_RUN match pages per process and MAX_PER_DAY per day, shared by all leagues
+  * A budget: at most MAX_PER_RUN (8) match pages per process and MAX_PER_DAY (40) per day, shared by all leagues
     (~/.rsoccer/ws_budget.json). Over budget, callers get None and save the match from FotMob alone;
     the next run's --redo-partial completes it.
   * Block detection: a Cloudflare page stops ALL WhoScored traffic from this machine for a cool-down
-    (2 h, then 4 h, 8 h ... up to 24 h, in ~/.rsoccer/ws_block.json); a successful page resets it.
+    (6 h, then 12 h, 24 h, up to 48 h, in ~/.rsoccer/ws_block.json); a successful page resets it.
 
 State lives in the home folder, not %LOCALAPPDATA%, so the scheduled task and an interactive shell
 see the same files. The same file is copied into every pipeline (laliga/, epl/, ucl/, seriea/ ...).
@@ -42,10 +42,10 @@ BLOCK_FILE = STATE / "ws_block.json"
 BUDGET_FILE = STATE / "ws_budget.json"
 
 RECYCLE_EVERY = int(os.environ.get("WS_RECYCLE_EVERY", 10))   # match pages per Chrome
-MAX_PER_RUN = int(os.environ.get("WS_MAX_PER_RUN", 15))       # match pages per process
-MAX_PER_DAY = int(os.environ.get("WS_MAX_PER_DAY", 60))       # match pages per day, all leagues
-PAUSE = (float(os.environ.get("WS_PAUSE_MIN", 20)), float(os.environ.get("WS_PAUSE_MAX", 45)))
-COOLDOWN_FIRST_H, COOLDOWN_MAX_H = 2, 24
+MAX_PER_RUN = int(os.environ.get("WS_MAX_PER_RUN", 8))        # match pages per process
+MAX_PER_DAY = int(os.environ.get("WS_MAX_PER_DAY", 40))       # match pages per day, all leagues
+PAUSE = (float(os.environ.get("WS_PAUSE_MIN", 60)), float(os.environ.get("WS_PAUSE_MAX", 120)))
+COOLDOWN_FIRST_H, COOLDOWN_MAX_H = 6, 48
 
 BLOCK_MARKERS = ("Just a moment", "cf-browser-verification", "Attention Required",
                  "Enable JavaScript and cookies", "challenges.cloudflare.com", "cf-challenge")
