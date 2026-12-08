@@ -6,6 +6,12 @@
       "runtimeExecutable": "py",
       "runtimeArgs": ["-m", "http.server", "8778"],
       "port": 8778
+    },
+    {
+      "name": "rsoccer",
+      "runtimeExecutable": "py",
+      "runtimeArgs": ["-m", "http.server", "8790", "--directory", "../RSoccer"],
+      "port": 8790
     }
   ]
 }
