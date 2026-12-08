@@ -1107,84 +1107,60 @@ def _new_ws_driver(window_size: str = "1920,1080"):
         return _new_plain_ws_driver(isolate_profile=True, window_size=window_size)
 
 
-def whoscored_fetch_match(ws_url: str, timeout: int = 30) -> dict | None:
-    """
-    Open a WhoScored match URL with Selenium, extract matchCentreData JSON.
-    Returns the parsed dict or None on failure. Retries up to 3 times, recreating the
-    browser session, on a connection-reset -- a fixed single attempt used to surface
-    WinError 10054 as a hard failure even though a fresh session usually recovers.
-    """
-    driver = None
-    last_exc: Exception | None = None
-    try:
-        for attempt in range(1, 4):
-            try:
-                if driver is None:
-                    driver = _new_ws_driver()
-                log.info("WhoScored: loading %s … (attempt %d/3)", ws_url, attempt)
-                driver.get(ws_url)
-                time.sleep(timeout)
+def _ws():
+    """The shared, polite WhoScored session (ws_session.py next to this file)."""
+    import importlib
+    return importlib.import_module(Path(__file__).resolve().parent.name + ".ws_session")
 
-                html   = driver.page_source
-                marker = "matchCentreData:"
-                idx    = html.find(marker)
-                if idx == -1:
-                    log.warning("WhoScored: matchCentreData not found in page source "
-                                "(attempt %d/3).", attempt)
-                    if attempt < 3:
-                        time.sleep(5)
-                        continue
-                    return None
 
-                snippet = html[idx + len(marker):].strip()
-
-                # Extract JSON by matching braces
-                if "matchCentreEventTypeJson" in snippet:
-                    json_str = snippet.split("matchCentreEventTypeJson")[0].strip().rstrip(",")
-                else:
-                    # Fallback: count braces
-                    depth, end = 0, 0
-                    for i, ch in enumerate(snippet):
-                        if ch == "{":
-                            depth += 1
-                        elif ch == "}":
-                            depth -= 1
-                            if depth == 0:
-                                end = i + 1
-                                break
-                    json_str = snippet[:end]
-
-                data = json.loads(json_str)
-                log.info("WhoScored: parsed %d events.", len(data.get("events", [])))
-                return data
-
-            except Exception as exc:
-                last_exc = exc
-                reset = _looks_like_conn_reset(exc)
-                log.warning("WhoScored fetch attempt %d/3 failed (%s): %s", attempt,
-                            "connection reset -- recreating session" if reset else "error", exc)
-                try:
-                    driver.quit()
-                except Exception:
-                    pass
-                driver = None
-                if not reset or attempt == 3:
-                    # Not a reset (JSON/parse error etc.) -- retrying a fresh session
-                    # won't fix a page that genuinely has no/garbled data, but still
-                    # give it the remaining attempts since a bad read can also be a
-                    # one-off SPA-hydration hiccup.
-                    if attempt == 3:
-                        break
-                time.sleep(4)
-        if last_exc:
-            log.error("WhoScored scrape error after retries: %s", last_exc)
+def _parse_match_centre(html: str) -> dict | None:
+    marker = "matchCentreData:"
+    idx = html.find(marker)
+    if idx == -1:
         return None
-    finally:
+    snippet = html[idx + len(marker):].strip()
+    if "matchCentreEventTypeJson" in snippet:
+        json_str = snippet.split("matchCentreEventTypeJson")[0].strip().rstrip(",")
+    else:
+        depth, end = 0, 0
+        for i, ch in enumerate(snippet):
+            if ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0:
+                    end = i + 1
+                    break
+        json_str = snippet[:end]
+    return json.loads(json_str)
+
+
+def whoscored_fetch_match(ws_url: str, timeout: int = 40) -> dict | None:
+    """Load one WhoScored match page in the shared session and return its matchCentreData.
+
+    One page load per match on a reused Chrome (ws_session.py): no new browser per match, a random
+    pause first, and nothing at all while WhoScored is cooling down after a Cloudflare page or the
+    run/day budget is spent -- the caller then saves the match from FotMob alone."""
+    W = _ws()
+    for attempt in (1, 2):
         try:
-            if driver:
-                driver.quit()
-        except Exception:
-            pass
+            log.info("WhoScored: loading %s (attempt %d/2)", ws_url, attempt)
+            W.get(ws_url, match_page=True, settle=3)
+            html = W.wait_for("matchCentreData:", timeout=timeout)
+            data = _parse_match_centre(html)
+            if data is None:
+                log.warning("WhoScored: matchCentreData not on the page (no event data yet?)")
+                return None
+            log.info("WhoScored: parsed %d events.", len(data.get("events", [])))
+            return data
+        except W.Unavailable as exc:
+            log.info("WhoScored skipped: %s", exc)
+            return None
+        except Exception as exc:
+            log.warning("WhoScored fetch failed (%s)%s", str(exc).splitlines()[0][:160],
+                        " -- reopening Chrome" if attempt == 1 else "")
+            W.close()
+    return None
 
 
 # WhoScored uses different names for some teams; map to the slug fragment they use.
@@ -1239,23 +1215,62 @@ def _ws_team_key(name: str) -> str:
     return re.sub(r"[^a-z0-9]", "", s)
 
 
+def _ws_cache_path() -> Path:
+    return Path(__file__).parent / "whoscored_ids.json"
+
+
+def _ws_league_prefix() -> str:
+    base = LALIGA_WS_BASES[0] if LALIGA_WS_BASES else ""
+    return base.rstrip("/").rsplit("/", 1)[-1].lower() + "-"
+
+
+def _ws_cache_add(hrefs) -> int:
+    """Remember every match link seen on a fixtures page: id -> slug (one calendar scan then
+    serves every match of those weeks, without loading the page again)."""
+    p = _ws_cache_path()
+    try:
+        cache = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    except Exception:
+        cache = {}
+    added = 0
+    for href in hrefs:
+        m = re.search(r"/matches/(\d+)/(?:live|show|preview|matchreport)/([^/?#]+)", href or "", re.I)
+        if m and m.group(1) not in cache:
+            cache[m.group(1)] = {"slug": m.group(2).lower()}
+            added += 1
+    if added:
+        p.write_text(json.dumps(cache, indent=1, sort_keys=True), encoding="utf-8")
+    return added
+
+
 def _ws_cache_lookup(home_name: str, away_name: str) -> int | None:
-    """Check whoscored_ids.json for a pre-known match ID."""
-    cache_path = Path(__file__).parent / "whoscored_ids.json"
-    if not cache_path.exists():
+    """The newest cached WhoScored id whose slug has the home club BEFORE the away club
+    (so the reverse fixture never matches); newest = this season's."""
+    p = _ws_cache_path()
+    if not p.exists():
         return None
     try:
-        cache = json.loads(cache_path.read_text(encoding="utf-8"))
-        h_key = _ws_slug_key(home_name)
-        a_key = _ws_slug_key(away_name)
-        for ws_id, entry in cache.items():
-            slug = entry.get("slug", "")
-            if h_key in slug and a_key in slug:
-                log.info("WhoScored: cache hit — ID %s for %s vs %s", ws_id, home_name, away_name)
-                return int(ws_id)
+        cache = json.loads(p.read_text(encoding="utf-8"))
     except Exception as exc:
-        log.warning("WhoScored: cache lookup error: %s", exc)
-    return None
+        log.warning("WhoScored: cache read error: %s", exc)
+        return None
+    pre = re.sub(r"[^a-z0-9]", "", _ws_league_prefix())
+    h_keys, a_keys = _ws_team_keys(home_name), _ws_team_keys(away_name)
+    best = None
+    for ws_id, entry in cache.items():
+        s = re.sub(r"[^a-z0-9]", "", (entry.get("slug") or "").lower())
+        s = re.sub(r"^" + pre + r"(\d{4})?(\d{4})?", "", s) if pre else s
+        for hk in h_keys:
+            i = s.find(hk)
+            if i < 0:
+                continue
+            if any(s.find(ak, i + len(hk)) >= 0 for ak in a_keys):
+                if best is None or int(ws_id) > best:
+                    best = int(ws_id)
+                break
+    if best:
+        log.info("WhoScored: cache hit -- ID %s for %s vs %s", best, home_name, away_name)
+    return best
 
 
 def _build_whoscored_url(home_name: str, away_name: str, ws_match_id: int | None) -> str | None:
@@ -1280,150 +1295,39 @@ def _build_whoscored_url(home_name: str, away_name: str, ws_match_id: int | None
 
 
 def whoscored_search_match_id(home_name: str, away_name: str) -> int | None:
-    """Return WhoScored match ID: cache first, then live competition page search."""
+    """WhoScored match id: the id cache first; otherwise ONE load of the competition's main page per
+    run (it lists ~70 recent and upcoming matches), remembering every match link on it. No calendar
+    paging: clicking back week by week was the heaviest traffic we sent and crashed Chrome tabs.
+    A match not found this way is saved from FotMob alone for now."""
     cached = _ws_cache_lookup(home_name, away_name)
     if cached:
         return cached
-
-    driver = _new_ws_driver(window_size="1600,1000")
-
-    log.info("WhoScored: searching for %s vs %s …", home_name, away_name)
+    global _WS_LIST_LOADED
+    if globals().get("_WS_LIST_LOADED"):
+        log.info("WhoScored: %s vs %s not in the competition's match list", home_name, away_name)
+        return None
+    W = _ws()
     try:
-        from selenium.webdriver.common.by import By
-        # _ws_team_key (defined above) accent-folds AND strips club-suffix noise the way
-        # scrape_whoscored.py's proven _key() does -- plain re.sub(r"[^a-z0-9]", "", ...)
-        # on the raw name used to just DELETE an accented char instead of transliterating
-        # it, and kept "Deportivo "/"RCD "/etc. noise WhoScored's own href/label usually
-        # doesn't carry. See _ws_team_key's docstring for the confirmed failure.
-        h_key = _ws_team_key(home_name)
-        a_key = _ws_team_key(away_name)
-        # WhoScored's tournament page is now a WEEKLY calendar (like scrape_whoscored.py's
-        # bulk crawler already assumes), not the season-long fixture list this function's
-        # single-page scan used to see. Without paging back, this only ever sees whatever
-        # week the page opens to (the current/upcoming one), so any earlier match "not
-        # found" here even when it genuinely exists on WhoScored -- confirmed missing
-        # Real Madrid vs Rayo Vallecano (MD5) and 18 other 2026-27 matches this way despite
-        # each one being reachable a few '#dayChangeBtn-prev' clicks back. Page back the
-        # same way harvest_ids() does, up to a season's worth of weeks, before giving up.
-        weeks_scanned = 0
         for base in LALIGA_WS_BASES:
-            # The scan can die mid-week with a Selenium<->chromedriver connection reset
-            # (WinError 10054/10061 -- confirmed 2026-09-13 on fotmob-id 5868057, ~21s
-            # into this exact loop). That used to abort the WHOLE search and fall back to
-            # FotMob-only even though the match was reachable. Retry the stage from week 0
-            # with a fresh driver (up to 2 attempts) before giving up on it.
-            for stage_attempt in range(1, 3):
-                try:
-                    driver.get(base)
-                except Exception as exc:
-                    log.warning("WhoScored: failed to load %s (%s)", base, exc)
-                    if _looks_like_conn_reset(exc):
-                        # A reset here means the chromedriver SESSION itself is usually
-                        # dead, not just this one navigation -- confirmed 2026-09-13
-                        # (fotmob-id 5868048): the reset on base 1 was immediately
-                        # followed by WinError 10061 "actively refused" retries on the
-                        # SAME driver, then base 2 failed too for the same reason,
-                        # reporting "scanned 0 week(s)" even though neither base was
-                        # genuinely exhausted. Recreate AND actually retry the SAME base
-                        # (continue, not break) -- confirmed 2026-09-14 (Atlético Madrid
-                        # vs Villarreal) that a `break` here still lost the match: BOTH
-                        # bases got reset on their very first driver.get(), one attempt
-                        # each, with the stage_attempt budget never spent retrying a get()
-                        # failure (only the week-scan loop below used to consume it).
-                        try:
-                            driver.quit()
-                        except Exception:
-                            pass
-                        driver = _new_ws_driver(window_size="1600,1000")
-                        if stage_attempt < 2:
-                            continue  # retry THIS base's driver.get() with the fresh driver
-                    break  # not a reset, or already retried this base once -- try the next base
-                time.sleep(14)
-                stage = re.search(r"/Stages/(\d+)/", base)
-                log.info("WhoScored: scanning stage %s … (attempt %d/2)",
-                         stage.group(1) if stage else base, stage_attempt)
-                try:
-                    for week in range(41):  # ~38 La Liga matchdays + a little slack
-                        weeks_scanned += 1
-                        # The page can still be mid-load (SPA hydration / a Cloudflare check)
-                        # right after driver.get() or a calendar click -- harvest_ids() in
-                        # scrape_whoscored.py already retries on an empty read for exactly
-                        # this reason; this function never did. Retry a few times before
-                        # concluding THIS week's fixture list is genuinely empty (must
-                        # re-read every week, not just week 0 -- a stale list from an
-                        # earlier week would never match).
-                        match_links = []
-                        for attempt in range(6):
-                            match_links = driver.find_elements("css selector", "a[href*='/matches/']")
-                            if match_links:
-                                break
-                            time.sleep(3)
-                        for el in match_links:
-                            href = el.get_attribute("href") or ""
-                            combined = re.sub(r"[^a-z0-9]", "", href.lower())
-                            if h_key in combined and a_key in combined:
-                                m = re.search(r"/matches/(\d+)/", href)
-                                if m:
-                                    mid = int(m.group(1))
-                                    log.info("WhoScored: found match ID %d (%d week(s) back)", mid, week)
-                                    return mid
-                        clicked = False
-                        prev_seen = 0
-                        for sel in ["#dayChangeBtn-prev", "button.Calendar-module_dayChangeBtn__sEvC8",
-                                    "[id='dayChangeBtn-prev']", "a.previous"]:
-                            try:
-                                found = driver.find_elements(By.CSS_SELECTOR, sel)
-                                prev_seen += len(found)
-                                for btn in found:
-                                    if btn.is_displayed():
-                                        driver.execute_script("arguments[0].click();", btn)
-                                        clicked = True
-                                        break
-                                if clicked:
-                                    break
-                            except Exception:
-                                continue
-                        if not clicked:
-                            # Diagnose WHY, so a repeat failure gives a concrete next lead
-                            # instead of another guess: is this a Cloudflare/consent wall (no
-                            # real page loaded at all) or a genuine "reached the start of the
-                            # season" (real page, no prev button left)?
-                            if week == 0:
-                                src = driver.page_source or ""
-                                blocked = any(marker in src for marker in
-                                             ("Just a moment", "cf-browser-verification",
-                                              "Attention Required", "Enable JavaScript and cookies"))
-                                log.warning("WhoScored: no calendar control on %s (week 0, %d match "
-                                           "link(s) seen, %d prev-button element(s) matched, "
-                                           "%d byte(s) of HTML%s)", base, len(match_links), prev_seen,
-                                           len(src), ", looks Cloudflare-blocked" if blocked else "")
-                            break  # no calendar on this page (or reached its start) — try next base
-                        time.sleep(5)
-                    break  # scanned this base's calendar to the end with no reset — next base
-                except Exception as exc:
-                    if _looks_like_conn_reset(exc) and stage_attempt < 2:
-                        log.warning("WhoScored: connection reset scanning %s at week %d "
-                                   "(%s) -- recreating the browser session and retrying "
-                                   "this stage from week 0 (attempt %d/2)",
-                                   base, weeks_scanned, exc, stage_attempt + 1)
-                        try:
-                            driver.quit()
-                        except Exception:
-                            pass
-                        driver = _new_ws_driver(window_size="1600,1000")
-                        continue  # retry this base from week 0 with the fresh driver
-                    raise  # not a reset, or already retried once -- surface as a search error
-        log.warning("WhoScored: match ID not found for %s vs %s (scanned %d week(s) across "
-                    "%d stage page(s))", home_name, away_name, weeks_scanned, len(LALIGA_WS_BASES))
+            html = W.get(base, settle=6)
+            _WS_LIST_LOADED = True
+            _ws_cache_add(re.findall(r"/[Mm]atches/\d+/[A-Za-z]+/[a-z0-9-]+", html))
+            if _ws_cache_lookup(home_name, away_name):
+                break
+        hit = _ws_cache_lookup(home_name, away_name)
+        if hit:
+            log.info("WhoScored: found match ID %d", hit)
+        else:
+            log.warning("WhoScored: match ID not found for %s vs %s (not in the competition's match list)",
+                        home_name, away_name)
+        return hit
+    except W.Unavailable as exc:
+        log.info("WhoScored skipped: %s", exc)
         return None
     except Exception as exc:
-        log.error("WhoScored search error: %s", exc)
+        log.error("WhoScored search error: %s", str(exc).splitlines()[0][:200])
+        W.close()
         return None
-    finally:
-        try:
-            driver.quit()
-        except Exception:
-            pass
 
 
 # ══════════════════════════════════════════════════════════════════════════

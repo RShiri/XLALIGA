@@ -25,3 +25,6 @@ laliga/logs/
 # laliga_dashboard/matches_detail/*.js instead. Keep raw scrapes local only.
 laliga/matches/20*/*.json
 laliga_dashboard/matches_detail/.calibrated
+
+# WhoScored id cache (machine-local)
+laliga/whoscored_ids.json
