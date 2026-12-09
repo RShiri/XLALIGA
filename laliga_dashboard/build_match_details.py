@@ -555,6 +555,9 @@ def extract(match_data):
         "venue": meta.get("venue", ""),
         "stage": meta.get("stage", ""),
         "maxMin": max_min,
+        # "fotmob": saved from FotMob alone, so the shots carry FotMob's own xG (see xg_model);
+        # the Match Centre labels the total accordingly. "model": our own xG.
+        "xgSource": "model" if "whoscored" in (match_data.get("_sources") or ["whoscored"]) else "fotmob",
         "shots": shots,
         "passes": passes,
         "dribbles": dribbles,

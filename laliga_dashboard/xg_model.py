@@ -145,8 +145,15 @@ def match_xgot_by_event(match_data):
     return out
 
 
+# Letters NFKD does not decompose, so encode("ASCII", "ignore") would DROP them
+# ("Martin Ødegaard" -> "Martin degaard", "Rasmus Højlund" -> "Rasmus Hjlund").
+_TRANSLIT = str.maketrans({"ø": "o", "Ø": "O", "æ": "ae", "Æ": "Ae", "œ": "oe", "Œ": "Oe",
+                           "ß": "ss", "ł": "l", "Ł": "L", "đ": "d", "Đ": "D", "ð": "d", "Ð": "D",
+                           "þ": "th", "Þ": "Th", "ı": "i", "ħ": "h", "Ħ": "H"})
+
+
 def ascii_name(name):
-    return unicodedata.normalize("NFKD", name or "").encode("ASCII", "ignore").decode("ASCII").strip()
+    return unicodedata.normalize("NFKD", (name or "").translate(_TRANSLIT)).encode("ASCII", "ignore").decode("ASCII").strip()
 
 
 def player_full_name(match_data, player_id):

@@ -2248,7 +2248,7 @@ match_id,date,team,opponent,player_id,player,position,started,minutes,goals,assi
 5868081,2026-10-10,Atletico Madrid,Deportivo Alavés,299451,Ademola Lookman,AML,1,45,0,0,1,0,0,5.7,0.17,0.17,0,0.0,0.03,3,0,18,16,0,33,1,0,0,0,2,0,2,0
 5868081,2026-10-10,Atletico Madrid,Deportivo Alavés,383855,Jonathan David,FW,1,45,0,1,0,0,0,6.9,0.09,0.09,0,0.0,0.05,1,1,9,7,1,17,1,1,0,0,1,0,0,0
 5868081,2026-10-10,Atletico Madrid,Deportivo Alavés,365409,Julian Alvarez,Sub,0,51,0,0,0,0,0,6.6,0.1,0.1,0,0.0,0.01,3,0,17,16,0,32,1,0,0,1,1,0,1,0
-5868081,2026-10-10,Atletico Madrid,Deportivo Alavés,302497,Alexander Srloth,Sub,0,24,0,0,0,0,0,6.4,0.09,0.09,0,0.0,0.0,1,0,2,1,0,6,0,1,1,0,0,0,1,0
+5868081,2026-10-10,Atletico Madrid,Deportivo Alavés,302497,Alexander Sorloth,Sub,0,24,0,0,0,0,0,6.4,0.09,0.09,0,0.0,0.0,1,0,2,1,0,6,0,1,1,0,0,0,1,0
 5868081,2026-10-10,Atletico Madrid,Deportivo Alavés,362779,David Hancko,Sub,0,35,0,0,0,0,0,6.3,0.08,0.08,0,0.0,0.0,1,0,36,34,0,42,0,0,0,0,0,3,0,0
 5868081,2026-10-10,Atletico Madrid,Deportivo Alavés,395242,Alex Baena,Sub,0,51,0,1,0,0,0,7.4,0.08,0.08,0,0.0,0.37,3,1,28,20,4,37,0,0,0,1,1,0,0,0
 5868081,2026-10-10,Atletico Madrid,Deportivo Alavés,367780,Lee Kang-In,Sub,0,40,0,0,0,0,0,6.7,0.0,0.0,0,0.0,0.33,0,0,26,22,3,32,1,0,0,0,0,0,0,0
@@ -2899,7 +2899,7 @@ match_id,date,team,opponent,player_id,player,position,started,minutes,goals,assi
 5868103,2026-10-24,Atletico Madrid,Deportivo A Coruña,365409,Julian Alvarez,FW,1,94,1,0,0,0,0,8.4,0.99,0.99,1,0.21,0.36,4,2,40,35,5,56,2,0,0,4,1,0,1,0
 5868103,2026-10-24,Atletico Madrid,Deportivo A Coruña,299451,Ademola Lookman,FWL,1,45,0,0,0,0,0,5.7,0.0,0.0,0,0.0,0.02,0,0,15,13,0,17,1,0,0,0,0,0,0,0
 5868103,2026-10-24,Atletico Madrid,Deportivo A Coruña,422918,Giuliano Simeone,Sub,0,49,0,0,1,0,0,6.7,0.26,0.26,1,0.2,0.09,2,1,21,19,2,33,5,1,0,0,2,0,0,0
-5868103,2026-10-24,Atletico Madrid,Deportivo A Coruña,302497,Alexander Srloth,Sub,0,28,0,0,1,0,0,5.9,0.06,0.06,0,0.0,0.02,2,0,11,8,0,14,0,0,0,0,1,0,0,0
+5868103,2026-10-24,Atletico Madrid,Deportivo A Coruña,302497,Alexander Sorloth,Sub,0,28,0,0,1,0,0,5.9,0.06,0.06,0,0.0,0.02,2,0,11,8,0,14,0,0,0,0,1,0,0,0
 5868103,2026-10-24,Atletico Madrid,Deportivo A Coruña,367008,Robin Le Normand,Sub,0,49,0,0,0,0,0,6.5,0.0,0.0,0,0.0,0.0,0,0,35,34,0,39,1,0,1,0,0,2,0,0
 5868103,2026-10-24,Atletico Madrid,Deportivo A Coruña,463938,Rodrigo Mendoza,Sub,0,15,0,0,0,0,0,6.2,0.02,0.02,0,0.0,0.0,1,0,4,3,0,9,1,0,1,0,0,0,0,0
 5868103,2026-10-24,Deportivo A Coruña,Atletico Madrid,423420,Leo Roman,GK,1,94,0,0,0,0,0,6.4,0.0,0.0,0,0.0,0.0,0,0,34,19,0,40,0,0,0,0,0,0,0,3
@@ -3358,7 +3358,7 @@ match_id,date,team,opponent,player_id,player,position,started,minutes,goals,assi
 5868117,2026-10-31,Atletico Madrid,Levante,367780,Lee Kang-In,FW,1,66,0,0,0,0,0,6.5,0.07,0.07,0,0.0,0.01,2,0,34,31,0,50,3,0,0,1,0,0,3,0
 5868117,2026-10-31,Atletico Madrid,Levante,383855,Jonathan David,Sub,0,27,0,0,0,0,0,6.4,0.0,0.0,0,0.0,0.0,0,0,4,2,0,11,1,0,0,0,0,0,0,0
 5868117,2026-10-31,Atletico Madrid,Levante,299451,Ademola Lookman,Sub,0,18,0,0,0,0,0,6.0,0.09,0.09,0,0.0,0.0,1,0,2,2,0,3,0,0,0,0,0,0,0,0
-5868117,2026-10-31,Atletico Madrid,Levante,302497,Alexander Srloth,Sub,0,27,0,0,0,0,0,6.0,0.0,0.0,0,0.0,0.0,0,0,5,4,0,10,0,0,0,0,2,2,0,0
+5868117,2026-10-31,Atletico Madrid,Levante,302497,Alexander Sorloth,Sub,0,27,0,0,0,0,0,6.0,0.0,0.0,0,0.0,0.0,0,0,5,4,0,10,0,0,0,0,2,2,0,0
 5868117,2026-10-31,Atletico Madrid,Levante,367008,Robin Le Normand,Sub,0,18,0,0,0,0,0,6.4,0.0,0.0,0,0.0,0.0,0,0,4,3,0,10,0,1,0,0,0,4,0,0
 5868118,2026-11-01,Racing Santander,Real Madrid,423108,Julen Agirrezabala,GK,1,95,0,0,0,0,0,6.7,0.0,0.0,0,0.0,0.0,0,0,20,15,0,32,2,0,1,0,0,1,0,5
 5868118,2026-11-01,Racing Santander,Real Madrid,448397,Alvaro Mantilla,DR,1,28,0,0,0,0,0,5.8,0.0,0.0,0,0.0,0.0,0,0,16,10,0,25,1,0,0,0,1,2,0,0
@@ -3467,7 +3467,7 @@ match_id,date,team,opponent,player_id,player,position,started,minutes,goals,assi
 5868121,2026-11-08,Atletico Madrid,Barcelona,367780,Lee Kang-In,FW,1,59,0,0,0,0,0,6.5,0.04,0.04,0,0.0,0.05,1,1,19,17,0,24,0,0,0,1,1,0,0,0
 5868121,2026-11-08,Atletico Madrid,Barcelona,383855,Jonathan David,Sub,0,16,0,0,0,0,0,5.9,0.0,0.0,0,0.0,0.0,0,0,2,0,0,3,0,0,0,0,1,0,1,0
 5868121,2026-11-08,Atletico Madrid,Barcelona,403647,Morten Hjulmand,Sub,0,22,0,0,1,0,0,6.2,0.0,0.0,0,0.0,0.01,0,0,11,9,0,13,2,0,1,0,0,0,0,0
-5868121,2026-11-08,Atletico Madrid,Barcelona,302497,Alexander Srloth,Sub,0,34,0,0,0,0,0,6.0,0.0,0.0,0,0.0,0.0,0,0,5,2,0,9,0,1,1,0,2,0,0,0
+5868121,2026-11-08,Atletico Madrid,Barcelona,302497,Alexander Sorloth,Sub,0,34,0,0,0,0,0,6.0,0.0,0.0,0,0.0,0.0,0,0,5,2,0,9,0,1,1,0,2,0,0,0
 5868121,2026-11-08,Atletico Madrid,Barcelona,379230,Johnny Cardoso,Sub,0,22,0,0,0,0,0,6.3,0.0,0.0,0,0.0,0.0,0,0,4,4,0,9,1,1,0,0,0,0,0,0
 5868121,2026-11-08,Barcelona,Atletico Madrid,422824,Joan Garcia,GK,1,93,0,0,0,0,0,6.9,0.0,0.0,0,0.0,0.0,0,0,28,21,0,42,2,0,0,0,0,1,0,3
 5868121,2026-11-08,Barcelona,Atletico Madrid,641046,Brian Farinas,DR,1,45,0,0,0,0,0,5.8,0.0,0.0,0,0.0,0.0,0,0,39,37,0,43,2,0,0,0,1,0,0,0
@@ -3893,7 +3893,7 @@ match_id,date,team,opponent,player_id,player,position,started,minutes,goals,assi
 5868134,2026-11-22,Atletico Madrid,Getafe,434138,Pablo Barrios,MC,1,95,0,0,0,0,0,7.4,0.04,0.04,0,0.0,0.28,1,1,66,60,3,82,6,1,1,0,1,1,0,0
 5868134,2026-11-22,Atletico Madrid,Getafe,395242,Alex Baena,ML,1,66,1,0,0,0,0,7.8,0.5,0.5,1,0.35,0.22,5,2,53,44,3,64,2,1,0,0,0,1,1,0
 5868134,2026-11-22,Atletico Madrid,Getafe,365409,Julian Alvarez,FW,1,74,0,2,0,0,0,8.2,0.33,0.33,1,0.31,0.43,2,2,42,36,4,56,0,0,0,1,1,2,0,0
-5868134,2026-11-22,Atletico Madrid,Getafe,302497,Alexander Srloth,Sub,0,21,0,0,0,0,0,6.5,0.58,0.58,2,0.58,0.0,2,1,6,4,0,10,0,0,0,0,2,1,0,0
+5868134,2026-11-22,Atletico Madrid,Getafe,302497,Alexander Sorloth,Sub,0,21,0,0,0,0,0,6.5,0.58,0.58,2,0.58,0.0,2,1,6,4,0,10,0,0,0,0,2,1,0,0
 5868134,2026-11-22,Atletico Madrid,Getafe,367780,Lee Kang-In,Sub,0,50,0,0,0,0,0,6.8,0.07,0.07,0,0.0,0.18,2,0,23,21,2,35,1,0,0,0,0,0,0,0
 5868134,2026-11-22,Atletico Madrid,Getafe,463938,Rodrigo Mendoza,Sub,0,29,0,0,0,0,0,6.4,0.0,0.0,0,0.0,0.0,0,0,7,5,0,15,2,0,2,1,1,0,1,0
 5868135,2026-11-23,Levante,Elche,81523,Mathew Ryan,GK,1,94,0,0,0,0,0,6.0,0.0,0.0,0,0.0,0.0,0,0,20,16,0,27,0,0,0,0,0,0,0,1
