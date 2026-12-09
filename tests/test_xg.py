@@ -74,3 +74,11 @@ def test_fotmob_xg_is_only_a_fallback(monkeypatch):
     m = _build(monkeypatch, _rich(False))
     assert (m["xg_home"], m["xg_away"]) == (2.5, 0.3)
     assert m["xg_estimated"] is False
+
+
+def test_ascii_name_keeps_nordic_and_slavic_letters():
+    """NFKD alone drops letters like ø/æ/ł ("Martin degaard"); they are transliterated."""
+    assert xg_model.ascii_name("Martin Ødegaard") == "Martin Odegaard"
+    assert xg_model.ascii_name("Maurits Kjærgaard") == "Maurits Kjaergaard"
+    assert xg_model.ascii_name("Łukasz Fabiański") == "Lukasz Fabianski"
+    assert xg_model.ascii_name("Kylian Mbappé") == "Kylian Mbappe"
