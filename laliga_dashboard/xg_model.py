@@ -111,6 +111,13 @@ def match_xg_by_event(match_data):
             continue
         if _v3_is_shootout(ev) or "OwnGoal" in _v3_qual_set(ev):
             continue
+        # A shot saved from FotMob alone (no WhoScored stream) has no assisting pass, big-chance flag or
+        # other qualifiers, so our model reads it as a much weaker chance (Serie A 26/27: 1.9 xG a game
+        # against 3.1 goals). Use FotMob's own xG for that shot instead; WhoScored shots keep ours.
+        fm = ev.get("_fotmob") if ev.get("_source") == "fotmob" else None
+        if fm and fm.get("expectedGoals") is not None:
+            out[id(ev)] = round(float(fm["expectedGoals"]), 4)
+            continue
         out[id(ev)] = _XG_V3.xg_from_shot_event(ev, byid, prev_pass, league=_LEAGUE)
     return out
 
