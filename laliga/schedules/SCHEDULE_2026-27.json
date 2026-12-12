@@ -2,7 +2,7 @@
   "season": "2026-27",
   "competition": "LaLiga",
   "fotmob_league_id": "87",
-  "generated_utc": "2026-12-12T18:33:09.731703+00:00",
+  "generated_utc": "2026-12-12T20:33:11.233041+00:00",
   "matches": [
     {
       "fotmob_id": 5868011,
@@ -2155,10 +2155,10 @@
       "away": "Barcelona",
       "home_id": "9864",
       "away_id": "8634",
-      "home_score": null,
-      "away_score": null,
-      "status": "L",
-      "finished": false
+      "home_score": 0,
+      "away_score": 6,
+      "status": "F",
+      "finished": true
     },
     {
       "fotmob_id": 5868162,
@@ -2171,7 +2171,7 @@
       "away_id": "8696",
       "home_score": null,
       "away_score": null,
-      "status": "N",
+      "status": "L",
       "finished": false
     },
     {
