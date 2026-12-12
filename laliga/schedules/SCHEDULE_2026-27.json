@@ -2,7 +2,7 @@
   "season": "2026-27",
   "competition": "LaLiga",
   "fotmob_league_id": "87",
-  "generated_utc": "2026-12-12T16:03:09.177632+00:00",
+  "generated_utc": "2026-12-12T18:33:09.731703+00:00",
   "matches": [
     {
       "fotmob_id": 5868011,
@@ -2141,10 +2141,10 @@
       "away": "Rayo Vallecano",
       "home_id": "10205",
       "away_id": "8370",
-      "home_score": null,
-      "away_score": null,
-      "status": "L",
-      "finished": false
+      "home_score": 2,
+      "away_score": 0,
+      "status": "F",
+      "finished": true
     },
     {
       "fotmob_id": 5868167,
@@ -2157,7 +2157,7 @@
       "away_id": "8634",
       "home_score": null,
       "away_score": null,
-      "status": "N",
+      "status": "L",
       "finished": false
     },
     {
