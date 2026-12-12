@@ -153,5 +153,6 @@ match_id,date,stage,venue,home,away,home_score,away_score,home_xg,away_xg,xg_est
 5868166,2026-12-12,,Estadio Ciudad de Valencia,Levante,Deportivo Alavés,3,3,1.03,2.08,1
 5868170,2026-12-12,,Estadio de la Cerámica,Villarreal,Rayo Vallecano,2,0,1.43,0.59,1
 5868167,2026-12-12,,Estadio La Rosaleda,Málaga,Barcelona,0,6,0.37,1.84,1
+5868162,2026-12-12,,Estadio La Cartuja de Sevilla,Real Betis,Racing Santander,1,1,1.34,0.45,1
 5868239,2026-12-02,,,Real Sociedad,Real Madrid,0,4,0.29,1.62,1
 5868237,2026-12-02,,,Barcelona,Atletico Madrid,2,1,2.52,0.65,1
