@@ -16,8 +16,11 @@ What this does instead:
   * A budget: at most MAX_PER_RUN (8) match pages per process and MAX_PER_DAY (40) per day, shared by all leagues
     (~/.rsoccer/ws_budget.json). Over budget, callers get None and save the match from FotMob alone;
     the next run's --redo-partial completes it.
-  * Block detection: a Cloudflare page stops ALL WhoScored traffic from this machine for a cool-down
-    (6 h, then 12 h, 24 h, up to 48 h, in ~/.rsoccer/ws_block.json); a successful page resets it.
+  * Block detection: a Cloudflare page stops ALL WhoScored traffic from this machine for COOLDOWN_DAYS
+    (7) days (~/.rsoccer/ws_block.json). The first page after that is a single probe: blocked -> another
+    7 days, nothing else is tried; loaded -> the strikes reset and the normal budget applies, so the
+    next runs' --redo-partial catch up on every match saved from FotMob alone in the meantime.
+    (Dec 2026: 6/12/24/48 h cool-downs retried every couple of days and each retry renewed the block.)
 
 State lives in the home folder, not %LOCALAPPDATA%, so the scheduled task and an interactive shell
 see the same files. The same file is copied into every pipeline (laliga/, epl/, ucl/, seriea/ ...).
@@ -45,7 +48,7 @@ RECYCLE_EVERY = int(os.environ.get("WS_RECYCLE_EVERY", 10))   # match pages per 
 MAX_PER_RUN = int(os.environ.get("WS_MAX_PER_RUN", 8))        # match pages per process
 MAX_PER_DAY = int(os.environ.get("WS_MAX_PER_DAY", 40))       # match pages per day, all leagues
 PAUSE = (float(os.environ.get("WS_PAUSE_MIN", 60)), float(os.environ.get("WS_PAUSE_MAX", 120)))
-COOLDOWN_FIRST_H, COOLDOWN_MAX_H = 6, 48
+COOLDOWN_DAYS = float(os.environ.get("WS_COOLDOWN_DAYS", 7))   # pause after a Cloudflare page
 
 BLOCK_MARKERS = ("Just a moment", "cf-browser-verification", "Attention Required",
                  "Enable JavaScript and cookies", "challenges.cloudflare.com", "cf-challenge")
@@ -90,11 +93,11 @@ def _note_block() -> None:
     _blocked_this_run = True
     b = _read(BLOCK_FILE)
     n = int(b.get("strikes", 0)) + 1
-    hours = min(COOLDOWN_FIRST_H * 2 ** (n - 1), COOLDOWN_MAX_H)
+    hours = COOLDOWN_DAYS * 24
     until = _now() + _dt.timedelta(hours=hours)
     _write(BLOCK_FILE, {"strikes": n, "since": _now().isoformat(), "until": until.isoformat()})
     log.warning("WhoScored: Cloudflare page -- no WhoScored traffic from this machine until %s "
-                "(%d h, strike %d). Matches are saved from FotMob meanwhile.", until.astimezone().strftime("%a %H:%M"), hours, n)
+                "(%g h, strike %d). Matches are saved from FotMob meanwhile.", until.astimezone().strftime("%a %d %b %H:%M"), hours, n)
     close()
 
 
@@ -223,7 +226,7 @@ def wait_for(marker: str, timeout: float = 40.0, poll: float = 2.0) -> str:
 
 def status() -> str:
     t = cooling_until()
-    return (f"WhoScored: {'cooling down until ' + t.astimezone().strftime('%a %H:%M') if t else 'available'}; "
+    return (f"WhoScored: {'cooling down until ' + t.astimezone().strftime('%a %d %b %H:%M') if t else 'available'}; "
             f"today {_budget_used_today()}/{MAX_PER_DAY} match pages; this run {_pages_this_run}/{MAX_PER_RUN}")
 
 
