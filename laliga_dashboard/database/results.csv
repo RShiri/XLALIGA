@@ -78,7 +78,7 @@ match_id,date,stage,venue,home,away,home_score,away_score,home_xg,away_xg,xg_est
 5868082,2026-10-11,,Estadio La Cartuja de Sevilla,Real Betis,Osasuna,5,2,2.46,1.4,1
 5868087,2026-10-11,,Campos de Sport de El Sardinero,Racing Santander,Valencia,2,2,1.04,1.61,1
 5868085,2026-10-12,,Estadio Ciudad de Valencia,Levante,Sevilla,3,3,1.82,2.85,1
-5868088,2026-12-09,,Estadio de Vallecas,Rayo Vallecano,Athletic Club,0,5,0.78,0.47,1
+5868088,2026-12-09,,,Rayo Vallecano,Athletic Club,0,5,0.72,2.13,1
 5868093,2026-10-16,,Estadio Abanca-Riazor,Deportivo A Coruña,Levante,1,1,1.25,0.56,1
 5868094,2026-10-17,,RCDE Stadium,Espanyol,Atletico Madrid,0,1,0.37,1.55,1
 5868100,2026-10-17,,Estadio de la Cerámica,Villarreal,Elche,0,0,2.01,0.25,1
@@ -149,10 +149,10 @@ match_id,date,stage,venue,home,away,home_score,away_score,home_xg,away_xg,xg_est
 5868155,2026-12-06,,Estadio Coliseum,Getafe,Valencia,0,3,0.96,2.06,1
 5868153,2026-12-06,,Riyadh Air Metropolitano,Atletico Madrid,Real Betis,5,6,2.98,1.97,1
 5868159,2026-12-07,,Estadio Ramón Sánchez Pizjuán,Sevilla,Málaga,6,1,2.81,0.36,1
-5868164,2026-12-11,,Estadio Manuel Martínez Valero,Elche,Sevilla,0,0,0.77,0.43,1
-5868166,2026-12-12,,Estadio Ciudad de Valencia,Levante,Deportivo Alavés,3,3,1.03,2.08,1
-5868170,2026-12-12,,Estadio de la Cerámica,Villarreal,Rayo Vallecano,2,0,1.43,0.59,1
-5868167,2026-12-12,,Estadio La Rosaleda,Málaga,Barcelona,0,6,0.37,1.84,1
-5868162,2026-12-12,,Estadio La Cartuja de Sevilla,Real Betis,Racing Santander,1,1,1.34,0.45,1
+5868164,2026-12-11,,,Elche,Sevilla,0,0,0.9,0.4,1
+5868166,2026-12-12,,,Levante,Deportivo Alavés,3,3,1.94,2.11,1
+5868170,2026-12-12,,,Villarreal,Rayo Vallecano,2,0,1.27,1.27,1
+5868167,2026-12-12,,,Málaga,Barcelona,0,6,1.09,3.79,1
+5868162,2026-12-12,,,Real Betis,Racing Santander,1,1,3.22,1.03,1
 5868239,2026-12-02,,,Real Sociedad,Real Madrid,0,4,0.29,1.62,1
 5868237,2026-12-02,,,Barcelona,Atletico Madrid,2,1,2.52,0.65,1
