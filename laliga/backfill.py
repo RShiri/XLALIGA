@@ -72,6 +72,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Batch deep-scrape a La Liga season.")
     ap.add_argument("--season", default=_newest_season())
     ap.add_argument("--limit", type=int, help="Scrape at most N matches this run.")
+    ap.add_argument("--newest-first", action="store_true",
+                    help="Prioritize the most recent unfinished matches when selecting a batch.")
     ap.add_argument("--matchday", type=int, help="Only this matchday.")
     ap.add_argument("--redo", action="store_true", help="Re-scrape matches already done.")
     ap.add_argument("--redo-partial", action="store_true",
@@ -100,6 +102,8 @@ def main() -> None:
             partial.append(m)
             continue
         todo.append(m)
+    if args.newest_first:
+        todo.sort(key=lambda m: m.get("kickoff_utc") or m.get("date") or "", reverse=True)
     if args.limit:
         todo = todo[:args.limit]
 
