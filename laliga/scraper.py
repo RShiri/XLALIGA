@@ -1314,6 +1314,10 @@ def whoscored_search_match_id(home_name: str, away_name: str) -> int | None:
                     log.info("WhoScored: calendar did not advance to a new set of links")
                     break
                 html = next_html
+            # If this URL produced real match links, do not rescan the same calendar
+            # through its fallback URL. Try the fallback only when the primary had no links.
+            if hrefs:
+                break
 
         _WS_LIST_LOADED = True
         log.warning("WhoScored: no cached calendar link for %s vs %s",
