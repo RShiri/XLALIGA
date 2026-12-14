@@ -173,10 +173,14 @@ def get(url: str, match_page: bool = False, settle: float = 4.0) -> str:
     if PAUSE_SECONDS:
         time.sleep(PAUSE_SECONDS)
     browser = driver()
-    browser.get(url)
-    if settle > 0:
-        time.sleep(settle)
-    html = browser.page_source or ""
+    try:
+        browser.get(url)
+        if settle > 0:
+            time.sleep(settle)
+        html = browser.page_source or ""
+    except Exception:
+        close()
+        raise
     if is_blocked(html):
         _note_block()
         raise Unavailable("WhoScored access challenge page")
@@ -191,13 +195,19 @@ def wait_for(marker: str, timeout: float = 40.0, poll: float = 2.0) -> str:
     # Reuse the page just navigated to by get(); driver() could recycle it at the page cap.
     browser = _driver if _driver is not None else driver()
     deadline = time.monotonic() + timeout
-    html = browser.page_source or ""
-    while marker not in html and time.monotonic() < deadline:
-        if is_blocked(html):
-            _note_block()
-            raise Unavailable("WhoScored access challenge page")
-        time.sleep(max(0.1, poll))
+    try:
         html = browser.page_source or ""
+        while marker not in html and time.monotonic() < deadline:
+            if is_blocked(html):
+                _note_block()
+                raise Unavailable("WhoScored access challenge page")
+            time.sleep(max(0.1, poll))
+            html = browser.page_source or ""
+    except Unavailable:
+        raise
+    except Exception:
+        close()
+        raise
     if marker in html:
         _note_ok()
     elif is_blocked(html):
