@@ -74,7 +74,7 @@ LOCK_WAIT_S = 20 * 60
 # (see the module docstring) instead of trying the whole backlog at once and
 # risking a mid-run kill. A backlog bigger than this drains over the next
 # few triggers rather than blocking all of them — see the docstring above.
-BACKFILL_LIMIT = 3
+BACKFILL_LIMIT = 10
 
 
 def _newest_season() -> str:
