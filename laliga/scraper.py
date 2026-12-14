@@ -1232,17 +1232,26 @@ def _build_whoscored_url(home_name: str, away_name: str, ws_match_id: int | None
     return f"https://www.whoscored.com/matches/{ws_match_id}/live/{competition}-{home_key}-{away_key}"
 
 
+def _ws_extract_match_hrefs(html: str) -> list[str]:
+    """Return WhoScored match links from one competition-calendar page."""
+    return re.findall(
+        r"/matches/\d+/(?:live|show|preview|matchreport)/[^\"'?#\s<>]+",
+        html or "",
+        re.I,
+    )
+
+
 _WS_LIST_LOADED = False
 
 
 def whoscored_search_match_id(home_name: str, away_name: str) -> int | None:
-    """Look in the local ID cache, then load the competition page once per process."""
+    """Use the local cache, then a bounded scan of the current and prior calendar pages."""
     global _WS_LIST_LOADED
     cached = _ws_cache_lookup(home_name, away_name)
     if cached:
         return cached
     if _WS_LIST_LOADED:
-        log.info("WhoScored: %s vs %s was not in cached competition-page links",
+        log.info("WhoScored: %s vs %s was not in the cached calendar pages",
                  home_name, away_name)
         return None
 
@@ -1250,22 +1259,64 @@ def whoscored_search_match_id(home_name: str, away_name: str) -> int | None:
     bases = globals().get("EPL_WS_BASES") or globals().get("LALIGA_WS_BASES") or []
     try:
         for base in bases:
-            log.info("WhoScored: checking competition page for %s vs %s", home_name, away_name)
+            log.info("WhoScored: checking calendar for %s vs %s", home_name, away_name)
             html = W.get(base, match_page=False, settle=5)
             if "/matches/" not in (html or ""):
                 html = W.wait_for("/matches/", timeout=10)
-            hrefs = re.findall(
-                r"/matches/\d+/(?:live|show|preview|matchreport)/[^\"'?#\s<>]+",
-                html or "",
-                re.I,
-            )
-            _ws_cache_add(hrefs)
-            cached = _ws_cache_lookup(home_name, away_name)
-            if cached:
-                _WS_LIST_LOADED = True
-                return cached
+
+            # The calendar is week-based. Harvest the current page and at most two
+            # previous pages once per process, rather than scanning 41 weeks per match.
+            for calendar_page in range(3):
+                hrefs = _ws_extract_match_hrefs(html)
+                _ws_cache_add(hrefs)
+                cached = _ws_cache_lookup(home_name, away_name)
+                if cached:
+                    _WS_LIST_LOADED = True
+                    return cached
+                if calendar_page >= 2 or not hrefs:
+                    break
+
+                browser = W.driver()
+                old_hrefs = set(hrefs)
+                clicked = False
+                for selector in (
+                    "#dayChangeBtn-prev",
+                    "button.Calendar-module_dayChangeBtn__sEvC8",
+                    "[id='dayChangeBtn-prev']",
+                    "a.previous",
+                ):
+                    try:
+                        for button in browser.find_elements("css selector", selector):
+                            if button.is_displayed():
+                                browser.execute_script("arguments[0].click();", button)
+                                clicked = True
+                                break
+                        if clicked:
+                            break
+                    except Exception:
+                        continue
+                if not clicked:
+                    break
+
+                deadline = time.monotonic() + 10
+                next_html = ""
+                next_hrefs = []
+                while time.monotonic() < deadline:
+                    time.sleep(1)
+                    next_html = browser.page_source or ""
+                    if W.is_blocked(next_html):
+                        W._note_block()
+                        raise W.Unavailable("WhoScored access challenge page")
+                    next_hrefs = _ws_extract_match_hrefs(next_html)
+                    if next_hrefs and set(next_hrefs) != old_hrefs:
+                        break
+                if not next_hrefs or set(next_hrefs) == old_hrefs:
+                    log.info("WhoScored: calendar did not advance to a new set of links")
+                    break
+                html = next_html
+
         _WS_LIST_LOADED = True
-        log.warning("WhoScored: no cached competition-page link for %s vs %s",
+        log.warning("WhoScored: no cached calendar link for %s vs %s",
                     home_name, away_name)
         return None
     except W.Unavailable as exc:
