@@ -172,7 +172,7 @@ def _update(season: str, no_push: bool) -> None:
     _run([PY, "laliga/fetch_team_stats.py", "--season", season])
     _run([PY, "laliga/fetch_match_extras.py", "--season", season])  # Match Centre "More match stats"
     # --redo-partial: also retry matches saved from FotMob alone (WhoScored blocked / over budget)
-    rc2 = _run([PY, "laliga/backfill.py", "--season", season, "--limit", str(BACKFILL_LIMIT), "--redo-partial"])
+    rc2 = _run([PY, "laliga/backfill.py", "--season", season, "--limit", str(BACKFILL_LIMIT), "--newest-first", "--redo-partial"])
 
     pushed = False
     push_note = ""
