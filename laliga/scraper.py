@@ -1252,6 +1252,8 @@ def whoscored_search_match_id(home_name: str, away_name: str) -> int | None:
         for base in bases:
             log.info("WhoScored: checking competition page for %s vs %s", home_name, away_name)
             html = W.get(base, match_page=False, settle=5)
+            if "/matches/" not in (html or ""):
+                html = W.wait_for("/matches/", timeout=10)
             hrefs = re.findall(
                 r"/matches/\d+/(?:live|show|preview|matchreport)/[^\"'?#\s<>]+",
                 html or "",
