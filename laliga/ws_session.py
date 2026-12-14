@@ -188,7 +188,8 @@ def get(url: str, match_page: bool = False, settle: float = 4.0) -> str:
 
 def wait_for(marker: str, timeout: float = 40.0, poll: float = 2.0) -> str:
     """Wait for page data or stop early if an access challenge is detected."""
-    browser = driver()
+    # Reuse the page just navigated to by get(); driver() could recycle it at the page cap.
+    browser = _driver if _driver is not None else driver()
     deadline = time.monotonic() + timeout
     html = browser.page_source or ""
     while marker not in html and time.monotonic() < deadline:
