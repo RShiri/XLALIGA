@@ -303,9 +303,7 @@ XEPL keeps the same journal — a lesson in one repo usually applies to the othe
 - **xG/xA come from `xg_core/` artifacts** (no hard-coded coefficients anywhere anymore).
   Retrain with `py -m xg_core.train` / `py -m xg_core.train_xa`, then copy `xg_core/` to
   XWORLDCUPTWIT and BCNPROJECT-main so all three stay on identical models.
-- **undetected-chromedriver is broken on Chrome 149** (SessionNotCreatedException). The scraper
-  falls back to **plain Selenium** (Selenium Manager) which works. The fallback catches
-  `except Exception` (not just `ImportError`) — keep it that way.
+- **WhoScored match pages use standard Selenium via `laliga/ws_session.py`.** Keep the shared session, match-ID cache, and explicit request budget in place; if the site presents an access challenge, the scraper stops rather than trying to conceal automation.
 - **Team-matcher must NOT strip "real".** `scrape_whoscored._key` used to collapse
   "Real Madrid"→"madrid", which substring-matched "atletico**madrid**" and **scrambled the two
   Madrid clubs' fixtures**. Keep "real"; verify mapping collision-free before a bulk re-scrape.
@@ -347,4 +345,4 @@ XEPL keeps the same journal — a lesson in one repo usually applies to the othe
 - **This folder** (`Desktop\XLALIGA`) — the clean repo linked to GitHub. **Use this going forward.**
 - `Desktop\XWORLDCUPTWIT\laliga*` — the original dev copy (has the 769 MB raw matches locally).
   Same code; the WC2026 system also lives there. Not linked to XLALIGA.
-- **WhoScored goes through ONE polite session (`<pkg>/ws_session.py`, the same file in every league repo, Dec 2026).** `scraper.whoscored_fetch_match` / `whoscored_search_match_id` reuse one Chrome (a fresh one every 10 match pages), a persistent profile in `~/.rsoccer/ws_chrome`, an off-screen real window (not headless), a 60–120 s pause before each page, and budgets of 8 match pages per run / 40 per day for all leagues together (`~/.rsoccer/ws_budget.json`). A Cloudflare page stops every league for 7 days (`WS_COOLDOWN_DAYS`, `~/.rsoccer/ws_block.json`), then ONE probe page decides: blocked = another 7 days, loaded = normal budget and `--redo-partial` catches up. Short cool-downs (6-48 h) retried too often and renewed the block (Dec 2026); a fresh empty profile was blocked too ("Attention Required" = a firewall block, not a check); matches are then saved from FotMob alone and `--redo-partial` completes them later. Ids come from the cache `<pkg>/whoscored_ids.json` (git-ignored) or ONE load of the competition page per run (~70 recent/upcoming matches). No calendar paging any more: it was the heaviest traffic and crashed tabs. `py -m <pkg>.ws_session` prints the state.
+- **WhoScored uses a shared, standard Selenium session (`<pkg>/ws_session.py`).** The browser is reused within a process, match IDs are cached in `<pkg>/whoscored_ids.json`, weekly backfill is capped at 10 matches per league, and a shared budget permits at most 40 successful match-page loads per day across projects (`~/.rsoccer/ws_budget.json`). If an access challenge appears, the pipeline records a 24-hour cooldown (`~/.rsoccer/ws_block.json`) and saves FotMob-only data where available; it does not attempt to mask automation or retry through the challenge. `py -m <pkg>.ws_session` prints the current budget/cooldown state.
