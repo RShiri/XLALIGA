@@ -303,7 +303,7 @@ XEPL keeps the same journal — a lesson in one repo usually applies to the othe
 - **xG/xA come from `xg_core/` artifacts** (no hard-coded coefficients anywhere anymore).
   Retrain with `py -m xg_core.train` / `py -m xg_core.train_xa`, then copy `xg_core/` to
   XWORLDCUPTWIT and BCNPROJECT-main so all three stay on identical models.
-- **WhoScored match pages use standard Selenium via `laliga/ws_session.py`.** Keep the shared session, match-ID cache, and explicit request budget in place; if the site presents an access challenge, the scraper stops rather than trying to conceal automation.
+- **The weekly match-by-match pipeline uses standard Selenium via `laliga/ws_session.py`.** Keep the shared session, match-ID cache, and explicit request budget in place; if the site presents an access challenge, the pipeline stops rather than trying to conceal automation.
 - **Team-matcher must NOT strip "real".** `scrape_whoscored._key` used to collapse
   "Real Madrid"→"madrid", which substring-matched "atletico**madrid**" and **scrambled the two
   Madrid clubs' fixtures**. Keep "real"; verify mapping collision-free before a bulk re-scrape.
@@ -345,4 +345,4 @@ XEPL keeps the same journal — a lesson in one repo usually applies to the othe
 - **This folder** (`Desktop\XLALIGA`) — the clean repo linked to GitHub. **Use this going forward.**
 - `Desktop\XWORLDCUPTWIT\laliga*` — the original dev copy (has the 769 MB raw matches locally).
   Same code; the WC2026 system also lives there. Not linked to XLALIGA.
-- **WhoScored uses a shared, standard Selenium session (`<pkg>/ws_session.py`).** The browser is reused within a process, match IDs are cached in `<pkg>/whoscored_ids.json`, weekly backfill is capped at 10 matches per league, and a shared budget permits at most 40 successful match-page loads per day across projects (`~/.rsoccer/ws_budget.json`). If an access challenge appears, the pipeline records a 24-hour cooldown (`~/.rsoccer/ws_block.json`) and saves FotMob-only data where available; it does not attempt to mask automation or retry through the challenge. `py -m <pkg>.ws_session` prints the current budget/cooldown state.
+- **The weekly match-by-match pipeline uses a shared, standard Selenium session (`<pkg>/ws_session.py`).** The browser is reused within a process, match IDs are cached in `<pkg>/whoscored_ids.json`, weekly backfill is capped at 10 matches per league, and a shared budget permits at most 40 successful match-page loads per day across projects (`~/.rsoccer/ws_budget.json`). If an access challenge appears, the pipeline records a 24-hour cooldown (`~/.rsoccer/ws_block.json`) and saves FotMob-only data where available; it does not attempt to mask automation or retry through the challenge. `py -m <pkg>.ws_session` prints the current budget/cooldown state. The separate bulk crawler `scrape_whoscored.py` is not changed by the weekly-pipeline patch.
