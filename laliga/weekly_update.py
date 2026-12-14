@@ -74,7 +74,7 @@ LOCK_WAIT_S = 20 * 60
 # (see the module docstring) instead of trying the whole backlog at once and
 # risking a mid-run kill. A backlog bigger than this drains over the next
 # few triggers rather than blocking all of them — see the docstring above.
-BACKFILL_LIMIT = 3
+BACKFILL_LIMIT = 10
 
 
 def _newest_season() -> str:
@@ -172,7 +172,7 @@ def _update(season: str, no_push: bool) -> None:
     _run([PY, "laliga/fetch_team_stats.py", "--season", season])
     _run([PY, "laliga/fetch_match_extras.py", "--season", season])  # Match Centre "More match stats"
     # --redo-partial: also retry matches saved from FotMob alone (WhoScored blocked / over budget)
-    rc2 = _run([PY, "laliga/backfill.py", "--season", season, "--limit", str(BACKFILL_LIMIT), "--redo-partial"])
+    rc2 = _run([PY, "laliga/backfill.py", "--season", season, "--limit", str(BACKFILL_LIMIT), "--newest-first", "--redo-partial"])
 
     pushed = False
     push_note = ""

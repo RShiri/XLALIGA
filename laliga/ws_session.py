@@ -1,57 +1,35 @@
-"""One polite WhoScored browser session, shared by every scrape in this process (and, through the
-profile on disk, by every league's pipeline on this machine).
+"""Shared WhoScored browser session with conservative request limits.
 
-Why: WhoScored sits behind Cloudflare. The old code opened a brand-new headless Chrome with an empty
-temporary profile twice per match (once to search the id, once to load the match), paged the fixtures
-calendar week by week, and kept going after Cloudflare started answering with its challenge page. That
-is hundreds of fresh-visitor page loads in bursts, and a block that lasted the rest of the day.
-
-What this does instead:
-  * ONE Chrome, reused for up to RECYCLE_EVERY match pages, then closed and reopened.
-  * A persistent profile in ~/.rsoccer/ws_chrome (cookies, including Cloudflare's clearance, survive
-    between matches, runs and leagues). If that profile is in use, a temporary one is used instead.
-  * A real window placed off-screen by default (headless Chrome is the easiest thing to flag); set
-    WS_HEADLESS=1 to go headless, WS_VISIBLE=1 to put the window on screen.
-  * A random pause before every navigation (PAUSE seconds).
-  * A budget: at most MAX_PER_RUN (8) match pages per process and MAX_PER_DAY (40) per day, shared by all leagues
-    (~/.rsoccer/ws_budget.json). Over budget, callers get None and save the match from FotMob alone;
-    the next run's --redo-partial completes it.
-  * Block detection: a Cloudflare page stops ALL WhoScored traffic from this machine for COOLDOWN_DAYS
-    (7) days (~/.rsoccer/ws_block.json). The first page after that is a single probe: blocked -> another
-    7 days, nothing else is tried; loaded -> the strikes reset and the normal budget applies, so the
-    next runs' --redo-partial catch up on every match saved from FotMob alone in the meantime.
-    (Dec 2026: 6/12/24/48 h cool-downs retried every couple of days and each retry renewed the block.)
-
-State lives in the home folder, not %LOCALAPPDATA%, so the scheduled task and an interactive shell
-see the same files. The same file is copied into every pipeline (laliga/, epl/, ucl/, seriea/ ...).
+Uses ordinary Selenium with a fresh browser profile per process. If the site presents
+an access challenge, the session stops and records a cooldown; it does not attempt to
+mask automation or work around the challenge.
 """
 from __future__ import annotations
 
+import atexit
 import datetime as _dt
 import json
 import logging
 import os
-import random
-import tempfile
 import time
-import atexit
 from pathlib import Path
 
 log = logging.getLogger("ws_session")
 
 STATE = Path(os.environ.get("RSOCCER_STATE") or (Path.home() / ".rsoccer"))
-PROFILE = STATE / "ws_chrome"
 BLOCK_FILE = STATE / "ws_block.json"
 BUDGET_FILE = STATE / "ws_budget.json"
 
-RECYCLE_EVERY = int(os.environ.get("WS_RECYCLE_EVERY", 10))   # match pages per Chrome
-MAX_PER_RUN = int(os.environ.get("WS_MAX_PER_RUN", 8))        # match pages per process
-MAX_PER_DAY = int(os.environ.get("WS_MAX_PER_DAY", 40))       # match pages per day, all leagues
-PAUSE = (float(os.environ.get("WS_PAUSE_MIN", 60)), float(os.environ.get("WS_PAUSE_MAX", 120)))
-COOLDOWN_DAYS = float(os.environ.get("WS_COOLDOWN_DAYS", 7))   # pause after a Cloudflare page
+RECYCLE_EVERY = int(os.environ.get("WS_RECYCLE_EVERY", 10))
+MAX_PER_RUN = int(os.environ.get("WS_MAX_PER_RUN", 10))
+MAX_PER_DAY = int(os.environ.get("WS_MAX_PER_DAY", 40))
+PAUSE_SECONDS = max(0.0, float(os.environ.get("WS_PAUSE_SECONDS", 2)))
+COOLDOWN_HOURS = max(1.0, float(os.environ.get("WS_COOLDOWN_HOURS", 24)))
 
-BLOCK_MARKERS = ("Just a moment", "cf-browser-verification", "Attention Required",
-                 "Enable JavaScript and cookies", "challenges.cloudflare.com", "cf-challenge")
+BLOCK_MARKERS = (
+    "Just a moment", "cf-browser-verification", "Attention Required",
+    "Enable JavaScript and cookies", "challenges.cloudflare.com", "cf-challenge",
+)
 
 _driver = None
 _pages_this_driver = 0
@@ -60,20 +38,20 @@ _blocked_this_run = False
 
 
 class Unavailable(Exception):
-    """WhoScored is not to be contacted right now (blocked / cooling down / over budget)."""
+    """WhoScored is currently unavailable, blocked, cooling down, or over budget."""
 
 
-# ---------------------------------------------------------------- small state files
-def _read(p: Path) -> dict:
+def _read(path: Path) -> dict:
     try:
-        return json.loads(p.read_text(encoding="utf-8"))
+        value = json.loads(path.read_text(encoding="utf-8"))
+        return value if isinstance(value, dict) else {}
     except (OSError, ValueError):
         return {}
 
 
-def _write(p: Path, d: dict) -> None:
+def _write(path: Path, value: dict) -> None:
     STATE.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(d, indent=1), encoding="utf-8")
+    path.write_text(json.dumps(value, indent=2), encoding="utf-8")
 
 
 def _now() -> _dt.datetime:
@@ -81,93 +59,93 @@ def _now() -> _dt.datetime:
 
 
 def cooling_until() -> _dt.datetime | None:
-    b = _read(BLOCK_FILE)
-    if not b.get("until"):
+    block = _read(BLOCK_FILE)
+    raw = block.get("until")
+    if not raw:
         return None
-    t = _dt.datetime.fromisoformat(b["until"])
-    return t if t > _now() else None
+    try:
+        until = _dt.datetime.fromisoformat(raw)
+    except (TypeError, ValueError):
+        return None
+    if until.tzinfo is None:
+        until = until.replace(tzinfo=_dt.timezone.utc)
+    return until if until > _now() else None
 
 
 def _note_block() -> None:
     global _blocked_this_run
     _blocked_this_run = True
-    b = _read(BLOCK_FILE)
-    n = int(b.get("strikes", 0)) + 1
-    hours = COOLDOWN_DAYS * 24
-    until = _now() + _dt.timedelta(hours=hours)
-    _write(BLOCK_FILE, {"strikes": n, "since": _now().isoformat(), "until": until.isoformat()})
-    log.warning("WhoScored: Cloudflare page -- no WhoScored traffic from this machine until %s "
-                "(%g h, strike %d). Matches are saved from FotMob meanwhile.", until.astimezone().strftime("%a %d %b %H:%M"), hours, n)
+    previous = _read(BLOCK_FILE)
+    strikes = int(previous.get("strikes", 0)) + 1
+    until = _now() + _dt.timedelta(hours=COOLDOWN_HOURS)
+    _write(BLOCK_FILE, {
+        "strikes": strikes,
+        "since": _now().isoformat(),
+        "until": until.isoformat(),
+    })
+    log.warning(
+        "WhoScored returned an access challenge; stopping requests until %s",
+        until.astimezone().strftime("%a %d %b %H:%M"),
+    )
     close()
 
 
 def _note_ok() -> None:
-    if _read(BLOCK_FILE).get("strikes"):
+    previous = _read(BLOCK_FILE)
+    if previous.get("strikes"):
         _write(BLOCK_FILE, {})
 
 
 def _budget_used_today() -> int:
-    b = _read(BUDGET_FILE)
-    return int(b.get("count", 0)) if b.get("date") == _dt.date.today().isoformat() else 0
+    budget = _read(BUDGET_FILE)
+    today = _dt.datetime.now().date().isoformat()
+    return int(budget.get("count", 0)) if budget.get("date") == today else 0
 
 
 def _spend() -> None:
     global _pages_this_run
     _pages_this_run += 1
-    today = _dt.date.today().isoformat()
-    b = _read(BUDGET_FILE)
-    _write(BUDGET_FILE, {"date": today, "count": (int(b.get("count", 0)) if b.get("date") == today else 0) + 1})
+    today = _dt.datetime.now().date().isoformat()
+    budget = _read(BUDGET_FILE)
+    count = int(budget.get("count", 0)) if budget.get("date") == today else 0
+    _write(BUDGET_FILE, {"date": today, "count": count + 1})
 
 
 def check_available(match_page: bool = True) -> None:
-    """Raise Unavailable when WhoScored must not be contacted now."""
+    """Raise Unavailable if the run/day budget or an active cooldown is reached."""
     if _blocked_this_run:
-        raise Unavailable("blocked earlier in this run")
-    t = cooling_until()
-    if t:
-        raise Unavailable(f"cooling down after a Cloudflare block until {t.astimezone():%a %H:%M}")
+        raise Unavailable("access challenge encountered earlier in this run")
+    until = cooling_until()
+    if until:
+        raise Unavailable(f"cooldown active until {until.astimezone():%a %H:%M}")
     if match_page and _pages_this_run >= MAX_PER_RUN:
         raise Unavailable(f"run budget reached ({MAX_PER_RUN} match pages)")
     if match_page and _budget_used_today() >= MAX_PER_DAY:
         raise Unavailable(f"daily budget reached ({MAX_PER_DAY} match pages)")
 
 
-# ---------------------------------------------------------------- the browser
-def _options(profile: str):
+def _options():
+    """Build standard Selenium options; no webdriver masking or custom profile."""
     from selenium.webdriver.chrome.options import Options
-    o = Options()
-    if os.environ.get("WS_HEADLESS") == "1":
-        o.add_argument("--headless=new")
-    elif os.environ.get("WS_VISIBLE") != "1":
-        o.add_argument("--window-position=-2400,-2400")       # a real window, out of sight
-    for a in ("--no-sandbox", "--disable-dev-shm-usage", "--window-size=1600,1000",
-              "--disable-blink-features=AutomationControlled", f"--user-data-dir={profile}",
-              "--lang=en-GB"):
-        o.add_argument(a)
-    o.add_experimental_option("excludeSwitches", ["enable-automation"])
-    o.add_experimental_option("useAutomationExtension", False)
-    return o
+
+    options = Options()
+    if os.environ.get("WS_HEADLESS", "1") == "1":
+        options.add_argument("--headless=new")
+    options.add_argument("--window-size=1600,1000")
+    options.add_argument("--disable-dev-shm-usage")
+    if os.name != "nt":
+        options.add_argument("--no-sandbox")
+    return options
 
 
 def driver():
-    """The shared Chrome, opened on first use and reopened every RECYCLE_EVERY match pages."""
+    """Return one ordinary Selenium Chrome session, reused within this process."""
     global _driver, _pages_this_driver
     if _driver is not None and _pages_this_driver >= RECYCLE_EVERY:
-        log.info("WhoScored: %d match pages on this Chrome -- opening a fresh one", _pages_this_driver)
         close()
     if _driver is None:
         from selenium import webdriver
-        PROFILE.mkdir(parents=True, exist_ok=True)
-        try:
-            _driver = webdriver.Chrome(options=_options(str(PROFILE)))
-        except Exception as exc:                 # profile in use by another Chrome: a temporary one
-            log.info("WhoScored: shared profile unavailable (%s) -- temporary profile", str(exc).splitlines()[0][:80])
-            _driver = webdriver.Chrome(options=_options(tempfile.mkdtemp(prefix="ws_chrome_")))
-        try:
-            _driver.execute_cdp_cmd("Page.addScriptToEvaluateOnNewDocument", {
-                "source": "Object.defineProperty(navigator,'webdriver',{get:()=>undefined})"})
-        except Exception:
-            pass
+        _driver = webdriver.Chrome(options=_options())
         _pages_this_driver = 0
     return _driver
 
@@ -179,29 +157,33 @@ def close() -> None:
             _driver.quit()
         except Exception:
             pass
-    _driver, _pages_this_driver = None, 0
+    _driver = None
+    _pages_this_driver = 0
 
 
 def is_blocked(html: str) -> bool:
-    return any(m in (html or "") for m in BLOCK_MARKERS) and "matchCentreData" not in (html or "")
+    source = html or ""
+    return any(marker in source for marker in BLOCK_MARKERS) and "matchCentreData" not in source
 
 
 def get(url: str, match_page: bool = False, settle: float = 4.0) -> str:
-    """Navigate the shared Chrome after a random pause; return the page HTML.
-    Raises Unavailable when the page is a Cloudflare challenge (and starts the cool-down)."""
+    """Load one page and stop immediately if an access challenge appears."""
     global _pages_this_driver
     check_available(match_page)
-    time.sleep(random.uniform(*PAUSE))
-    d = driver()
-    d.get(url)
-    time.sleep(settle)
-    html = d.page_source or ""
-    if is_blocked(html):                       # a challenge can clear by itself: give it one chance
-        time.sleep(12)
-        html = d.page_source or ""
-        if is_blocked(html):
-            _note_block()
-            raise Unavailable("Cloudflare challenge page")
+    if PAUSE_SECONDS:
+        time.sleep(PAUSE_SECONDS)
+    browser = driver()
+    try:
+        browser.get(url)
+        if settle > 0:
+            time.sleep(settle)
+        html = browser.page_source or ""
+    except Exception:
+        close()
+        raise
+    if is_blocked(html):
+        _note_block()
+        raise Unavailable("WhoScored access challenge page")
     if match_page:
         _pages_this_driver += 1
         _spend()
@@ -209,28 +191,41 @@ def get(url: str, match_page: bool = False, settle: float = 4.0) -> str:
 
 
 def wait_for(marker: str, timeout: float = 40.0, poll: float = 2.0) -> str:
-    """Poll the current page until `marker` is in it (or timeout); return the HTML."""
-    d = driver()
-    end = time.time() + timeout
-    html = d.page_source or ""
-    while marker not in html and time.time() < end:
-        time.sleep(poll)
-        html = d.page_source or ""
+    """Wait for page data or stop early if an access challenge is detected."""
+    # Reuse the page just navigated to by get(); driver() could recycle it at the page cap.
+    browser = _driver if _driver is not None else driver()
+    deadline = time.monotonic() + timeout
+    try:
+        html = browser.page_source or ""
+        while marker not in html and time.monotonic() < deadline:
+            if is_blocked(html):
+                _note_block()
+                raise Unavailable("WhoScored access challenge page")
+            time.sleep(max(0.1, poll))
+            html = browser.page_source or ""
+    except Unavailable:
+        raise
+    except Exception:
+        close()
+        raise
     if marker in html:
         _note_ok()
     elif is_blocked(html):
         _note_block()
-        raise Unavailable("Cloudflare challenge page")
+        raise Unavailable("WhoScored access challenge page")
     return html
 
 
 def status() -> str:
-    t = cooling_until()
-    return (f"WhoScored: {'cooling down until ' + t.astimezone().strftime('%a %d %b %H:%M') if t else 'available'}; "
-            f"today {_budget_used_today()}/{MAX_PER_DAY} match pages; this run {_pages_this_run}/{MAX_PER_RUN}")
+    until = cooling_until()
+    state = f"cooling down until {until.astimezone():%a %d %b %H:%M}" if until else "available"
+    return (
+        f"WhoScored: {state}; today {_budget_used_today()}/{MAX_PER_DAY} match pages; "
+        f"this run {_pages_this_run}/{MAX_PER_RUN}"
+    )
 
 
-atexit.register(close)          # never leave a Chrome behind when the scrape ends
+atexit.register(close)
 
 
 if __name__ == "__main__":
