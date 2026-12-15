@@ -58,7 +58,7 @@ def _new_driver():
         import undetected_chromedriver as uc
         opts = uc.ChromeOptions()
         opts.add_argument("--window-size=1920,1080")
-        return uc.Chrome(options=opts, use_subprocess=True)
+        return uc.Chrome(version_main=_chrome_major(), options=opts, use_subprocess=True)
     except Exception as exc:
         log.info("undetected_chromedriver unavailable (%s); falling back to selenium", exc)
         from selenium import webdriver
@@ -208,6 +208,22 @@ def understat_fetch_match_details(home: str, away: str, date: str | None,
             "info": info,
         },
     }
+
+
+def _chrome_major():
+    """Major version of the installed Chrome (e.g. 158), so undetected-chromedriver fetches the
+    matching driver instead of the newest one (Dec 2026: driver 159 vs Chrome 158 failed)."""
+    try:
+        import winreg
+        for root in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+            try:
+                with winreg.OpenKey(root, r"Software\Google\Chrome\BLBeacon") as k:
+                    return int(str(winreg.QueryValueEx(k, "version")[0]).split(".")[0])
+            except OSError:
+                continue
+    except ImportError:
+        pass
+    return None
 
 
 if __name__ == "__main__":

@@ -309,10 +309,16 @@ match_id,date,team,opponent,side,goals,conceded,possession,shots,sot,passes,pass
 5868167,2026-12-12,Barcelona,Málaga,away,6,0,80,21,15,934,93,7,1,4,6,54,3.79
 5868162,2026-12-12,Real Betis,Racing Santander,home,1,1,59,23,12,723,87,9,8,5,6,42,3.22
 5868162,2026-12-12,Racing Santander,Real Betis,away,1,1,41,8,6,497,81,3,2,12,5,58,1.03
-5868161,2026-12-13,Atletico Madrid,Valencia,home,2,2,63,12,3,616,89,1,1,1,14,54,0.66
-5868161,2026-12-13,Valencia,Atletico Madrid,away,2,2,37,5,5,357,78,3,1,1,13,46,0.21
-5868163,2026-12-13,Deportivo A Coruña,Athletic Club,home,1,1,29,5,2,284,70,1,0,4,6,56,0.26
-5868163,2026-12-13,Athletic Club,Deportivo A Coruña,away,1,1,71,25,13,653,88,0,0,0,14,44,1.32
+5868161,2026-12-13,Atletico Madrid,Valencia,home,2,2,63,12,3,646,89,1,1,2,14,55,0.66
+5868161,2026-12-13,Valencia,Atletico Madrid,away,2,2,37,5,5,377,77,3,1,2,13,45,1.42
+5868163,2026-12-13,Deportivo A Coruña,Athletic Club,home,1,1,29,5,2,304,70,1,0,13,6,50,0.28
+5868163,2026-12-13,Athletic Club,Deportivo A Coruña,away,1,1,71,25,13,728,84,0,0,0,14,50,1.1
+5868169,2026-12-13,Real Sociedad,Getafe,home,2,0,71,13,7,638,85,2,1,5,11,45,1.7
+5868169,2026-12-13,Getafe,Real Sociedad,away,0,2,29,12,5,261,66,1,1,5,18,55,0.73
+5868168,2026-12-13,Real Madrid,Osasuna,home,5,0,63,30,16,610,88,5,2,0,13,55,3.71
+5868168,2026-12-13,Osasuna,Real Madrid,away,0,5,37,7,0,353,79,2,2,11,17,45,0.95
+5868165,2026-12-14,Espanyol,Celta Vigo,home,1,1,53,21,12,501,84,5,5,9,18,55,2.62
+5868165,2026-12-14,Celta Vigo,Espanyol,away,1,1,47,13,9,451,80,1,1,11,13,45,0.96
 5868239,2026-12-02,Real Sociedad,Real Madrid,home,0,4,44,8,7,459,87,0,0,7,10,50,0.29
 5868239,2026-12-02,Real Madrid,Real Sociedad,away,4,0,56,16,11,591,89,2,0,6,9,50,1.62
 5868237,2026-12-02,Barcelona,Atletico Madrid,home,2,1,57,13,8,650,88,5,4,6,10,57,2.52

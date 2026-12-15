@@ -255,7 +255,7 @@ window.RS_I18N = {
 "Swipe the table sideways to see every column.": "החליקו את הטבלה הצידה כדי לראות את כל העמודות.",
 "Where does the table finish? A Poisson model built from this season's goals (home/away attack & defence\n         strengths) simulates the remaining fixtures thousands of times to estimate final points and the odds of the\n         title, a top-four/European finish, and relegation.": "איפה הטבלה תסתיים? מודל Poisson שנבנה מהשערים של העונה (עוצמות התקפה והגנה בבית ובחוץ) מדמה את המשחקים שנותרו אלפי פעמים כדי להעריך נקודות סופיות ואת הסיכויים לאליפות, לסיום בארבע הראשונות או באירופה ולירידה.",
 "⬇ Download image": "⬇ הורדת תמונה",
-"Match stats": "נתוני המשחק",
+"Match analysis": "ניתוח המשחק", "Match preview": "לקראת המשחק", "Match stats": "נתוני המשחק",
 "Win probability": "הסתברות ניצחון",
 "On-target shots": "בעיטות למסגרת",
 "Pass explorer": "סייר מסירות",
