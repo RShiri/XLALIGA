@@ -1094,7 +1094,7 @@ def _new_ws_driver(window_size: str = "1920,1080"):
         options.add_argument("--no-sandbox")
         options.add_argument("--disable-dev-shm-usage")
         options.add_argument(f"--window-size={window_size}")
-        return uc.Chrome(options=options)
+        return uc.Chrome(version_main=_chrome_major(), options=options)
     except Exception as _uc_exc:
         # undetected-chromedriver breaks on Chrome version bumps (ImportError OR
         # SessionNotCreatedException); plain Selenium + Selenium Manager is the robust
@@ -1920,6 +1920,22 @@ def main() -> None:
         sys.exit(0 if path else 1)
     else:
         watch_loop(fotmob_only=args.fotmob_only)
+
+
+def _chrome_major():
+    """Major version of the installed Chrome (e.g. 158), so undetected-chromedriver fetches the
+    matching driver instead of the newest one (Dec 2026: driver 159 vs Chrome 158 failed)."""
+    try:
+        import winreg
+        for root in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+            try:
+                with winreg.OpenKey(root, r"Software\Google\Chrome\BLBeacon") as k:
+                    return int(str(winreg.QueryValueEx(k, "version")[0]).split(".")[0])
+            except OSError:
+                continue
+    except ImportError:
+        pass
+    return None
 
 
 if __name__ == "__main__":
