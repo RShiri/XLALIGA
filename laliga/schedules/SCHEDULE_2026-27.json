@@ -2,7 +2,7 @@
   "season": "2026-27",
   "competition": "LaLiga",
   "fotmob_league_id": "87",
-  "generated_utc": "2026-12-13T18:33:08.782379+00:00",
+  "generated_utc": "2026-12-15T18:44:35.114631+00:00",
   "matches": [
     {
       "fotmob_id": 5868011,
@@ -2211,10 +2211,10 @@
       "away": "Getafe",
       "home_id": "8560",
       "away_id": "8305",
-      "home_score": null,
-      "away_score": null,
-      "status": "L",
-      "finished": false
+      "home_score": 2,
+      "away_score": 0,
+      "status": "F",
+      "finished": true
     },
     {
       "fotmob_id": 5868168,
@@ -2225,10 +2225,10 @@
       "away": "Osasuna",
       "home_id": "8633",
       "away_id": "8371",
-      "home_score": null,
-      "away_score": null,
-      "status": "N",
-      "finished": false
+      "home_score": 5,
+      "away_score": 0,
+      "status": "F",
+      "finished": true
     },
     {
       "fotmob_id": 5868165,
@@ -2239,10 +2239,10 @@
       "away": "Celta Vigo",
       "home_id": "8558",
       "away_id": "9910",
-      "home_score": null,
-      "away_score": null,
-      "status": "N",
-      "finished": false
+      "home_score": 1,
+      "away_score": 1,
+      "status": "F",
+      "finished": true
     },
     {
       "fotmob_id": 5868179,
