@@ -2,7 +2,7 @@
   "season": "2026-27",
   "competition": "LaLiga",
   "fotmob_league_id": "87",
-  "generated_utc": "2026-12-19T15:05:19.290519+00:00",
+  "generated_utc": "2026-12-19T16:48:02.650481+00:00",
   "matches": [
     {
       "fotmob_id": 5868011,
@@ -2269,7 +2269,7 @@
       "away_id": "8558",
       "home_score": null,
       "away_score": null,
-      "status": "N",
+      "status": "L",
       "finished": false
     },
     {
