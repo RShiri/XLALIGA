@@ -159,5 +159,6 @@ match_id,date,stage,venue,home,away,home_score,away_score,home_xg,away_xg,xg_est
 5868169,2026-12-13,,,Real Sociedad,Getafe,2,0,1.7,0.73,1
 5868168,2026-12-13,,,Real Madrid,Osasuna,5,0,3.71,0.95,1
 5868165,2026-12-14,,,Espanyol,Celta Vigo,1,1,2.62,0.96,1
+5868179,2026-12-19,,,Sevilla,Racing Santander,4,0,,,0
 5868239,2026-12-02,,,Real Sociedad,Real Madrid,0,4,0.29,1.62,1
 5868237,2026-12-02,,,Barcelona,Atletico Madrid,2,1,2.52,0.65,1

@@ -2,7 +2,7 @@
   "season": "2026-27",
   "competition": "LaLiga",
   "fotmob_league_id": "87",
-  "generated_utc": "2026-12-17T10:48:01.525938+00:00",
+  "generated_utc": "2026-12-19T15:05:19.290519+00:00",
   "matches": [
     {
       "fotmob_id": 5868011,
@@ -2253,10 +2253,10 @@
       "away": "Racing Santander",
       "home_id": "8302",
       "away_id": "8696",
-      "home_score": null,
-      "away_score": null,
-      "status": "N",
-      "finished": false
+      "home_score": 4,
+      "away_score": 0,
+      "status": "F",
+      "finished": true
     },
     {
       "fotmob_id": 5868180,
