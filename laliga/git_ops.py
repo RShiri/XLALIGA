@@ -6,6 +6,7 @@ Uses subprocess + a GitHub PAT embedded in the remote URL for auth.
 from __future__ import annotations
 
 import os
+import re
 import glob
 import shutil
 import logging
@@ -77,18 +78,24 @@ def _authed_url(repo_url: str) -> str:
     return repo_url
 
 
+def _redact(text) -> str:
+    """Without the login part of a URL: the push token must never reach a log or an error message."""
+    return re.sub(r"(https?://)[^/@\s]+@", r"\1***@", text or "")
+
+
 def _run(cmd: list[str], cwd: str | None = None, check: bool = True) -> subprocess.CompletedProcess:
-    log.debug("$ %s", " ".join(cmd))
+    log.debug("$ %s", _redact(" ".join(cmd)))
     env = {
         "GIT_TERMINAL_PROMPT": "0",
         **os.environ
     }
     if cmd and cmd[0] == "git":
         cmd = [cmd[0], "-c", "credential.helper="] + cmd[1:]
-    return subprocess.run(
-        cmd, cwd=cwd, check=check,
-        capture_output=True, text=True, env=env
-    )
+    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, env=env)
+    r.args, r.stdout, r.stderr = [_redact(c) for c in cmd], _redact(r.stdout), _redact(r.stderr)
+    if check and r.returncode:
+        raise subprocess.CalledProcessError(r.returncode, r.args, r.stdout, r.stderr)
+    return r
 
 
 def push_png_to_xworldcuptwit(png_path: str, commit_message: str | None = None) -> str:

@@ -80,7 +80,8 @@ def main():
         print(f"  {lg}: sum xA={xa.sum():.1f} vs assists={df[m]['y'].sum()} "
               f"(ratio {xa.sum() / max(df[m]['y'].sum(), 1):.3f})")
 
-    model.export(args.out, extra_meta={"sources": args.passes})
+    model.export(args.out, extra_meta={"sources": [s.replace("\\", "/").split("=", 1)[0] + "=" + "/".join(s.replace("\\", "/").split("/")[-2:])
+                                         for s in args.passes]})
     print(f"\nartifact written -> {args.out}")
     print("integrate: build_players.py xa <- xa_score.XAScorer()"
           ".player_xa_from_events(match_data, league=...)")

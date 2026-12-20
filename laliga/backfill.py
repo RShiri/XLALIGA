@@ -32,6 +32,7 @@ sys.path.insert(0, str(_REPO_ROOT))
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
+from laliga import scraper
 from laliga.run_match import run_match
 from laliga.progress_log import log_scrape
 
@@ -58,6 +59,19 @@ def _scrape_state(season: str, fotmob_id: int) -> str:
         return "none"
     return "full" if "whoscored" in (d.get("_sources") or []) else "partial"
 
+
+
+# Exists from the first new match until the dashboard was rebuilt with it. A run cut off in between
+# (a shutdown) leaves it, and the next run rebuilds even with nothing new to scrape; RSoccer's
+# sync_all.py and fixtures_update.py look at it too.
+REBUILD_MARK = MATCH_DIR / ".rebuild_pending"
+
+
+def _env_num(name: str):
+    try:
+        return float(os.environ[name])
+    except (KeyError, ValueError):
+        return None
 
 
 def _newest_season() -> str:
@@ -100,8 +114,16 @@ def main() -> None:
             partial.append(m)
             continue
         todo.append(m)
+    # Set by RSoccer's tools/sync_all.py: matches left of today's cap for all leagues, when to stop
+    # starting new matches, and (after a WhoScored block) FotMob data only.
+    cap, stop_at = _env_num("RSOCCER_MAX_MATCHES"), _env_num("RSOCCER_STOP_AT")
+    fotmob_only = args.fotmob_only or os.environ.get("RSOCCER_FOTMOB_ONLY") == "1"
+    if fotmob_only and not args.redo:      # what is saved already came from FotMob: nothing to gain
+        todo = [m for m in todo if _scrape_state(args.season, m["fotmob_id"]) == "none"]
     if args.limit:
         todo = todo[:args.limit]
+    if cap is not None:
+        todo = todo[:max(0, int(cap))]
 
     print(f"Backfill {args.season}: {len(todo)} match(es) to scrape "
           f"(of {sum(1 for m in matches if m.get('finished'))} finished).")
@@ -113,28 +135,52 @@ def main() -> None:
     # One rebuild at the end, not one per match: the per-match refresh re-reads every season
     # and rewrites every derived file, which is what makes a long batch thrash the machine.
     os.environ["LALIGA_SKIP_DASHBOARD_REFRESH"] = "1"
-    ok = fail = 0
+    ok = fail = asked = misses = 0
+    blocked, had_mark = False, REBUILD_MARK.exists()
     for i, m in enumerate(todo, 1):
+        if stop_at and time.time() > stop_at:
+            print(f"\nOut of time: {len(todo) - i + 1} match(es) left for the next run.")
+            break
         label = f"{m['home']} vs {m['away']} (MD{m.get('matchday')}, id={m['fotmob_id']})"
         print(f"\n[{i}/{len(todo)}] {label}")
+        MATCH_DIR.mkdir(parents=True, exist_ok=True)
+        REBUILD_MARK.touch()
+        scraper.WS_STATUS["blocked"] = False
+        if not fotmob_only:
+            asked += 1
         try:
             # Scrape + render + refresh local dashboard data only; no push/post per match.
             done = run_match(fotmob_id=m["fotmob_id"], season=args.season,
-                             fotmob_only=args.fotmob_only, do_push=False, do_whatsapp=False)
+                             fotmob_only=fotmob_only, do_push=False, do_whatsapp=False)
             ok += done
             fail += (0 if done else 1)
         except Exception as exc:
             fail += 1
             print(f"   ! failed: {exc}")
+        if not fotmob_only:
+            got = _scrape_state(args.season, m["fotmob_id"]) == "full"
+            misses = 0 if got else misses + 1
+            # A Cloudflare page twice in a row, or three matches in a row without WhoScored for any
+            # reason: stop asking. The rest of this run is saved from FotMob and completed later.
+            if misses >= (2 if scraper.WS_STATUS["blocked"] else 3):
+                blocked = fotmob_only = True
+                print("\nWhoScored is not answering: the rest of this run uses FotMob only.")
+        report = os.environ.get("RSOCCER_REPORT")
+        if report:                         # after every match, so a run cut off in the middle still counts
+            Path(report).write_text(json.dumps({"asked": asked, "ok": ok, "failed": fail,
+                                                "blocked": blocked}), encoding="utf-8")
         if i < len(todo):
             time.sleep(args.delay)
 
     os.environ.pop("LALIGA_SKIP_DASHBOARD_REFRESH", None)
-    if ok:
+    if not ok and not had_mark:
+        REBUILD_MARK.unlink(missing_ok=True)      # nothing new was saved
+    if ok or REBUILD_MARK.exists():
         print("\nRebuilding the dashboard once for the whole batch …")
         try:
             from laliga.renderer import _refresh_web_dashboard_db
             _refresh_web_dashboard_db()
+            REBUILD_MARK.unlink(missing_ok=True)
         except Exception as exc:
             print(f"  ! rebuild failed ({exc}) — run the build_*.py scripts by hand.")
 

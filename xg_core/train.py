@@ -85,7 +85,8 @@ def main():
                  market_col="market_xg" if market is not None else None)
 
     model.export(args.out, penalty_xg=penalty_xg,
-                 extra_meta={"sources": args.shots,
+                 extra_meta={"sources": [s.replace("\\", "/").split("=", 1)[0] + "=" + "/".join(s.replace("\\", "/").split("/")[-2:])
+                                         for s in args.shots],
                              "market_csv": args.market or ""})
     print(f"\nartifact written -> {args.out}")
     print("sync: copy xg_core/ (or just features.py + score.py + the artifact) "
