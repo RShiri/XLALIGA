@@ -316,8 +316,37 @@ def build_matches(season, schedule):
     return matches, crests
 
 
+def rank_rows(rows, matches):
+    """The table's order by the league's rules: points, then the games between the clubs that are level
+    (points, then goal difference) once all of those are played, then goal difference, goals for, name.
+    The site applies the same rule in site/util.js RS_U.rank() (projection, position race)."""
+    overall = lambda r: (-r["GD"], -r["GF"], r["team"])
+    rows = sorted(rows, key=lambda r: (-r["Pts"],) + overall(r))
+    out, i = [], 0
+    while i < len(rows):
+        j = i + 1
+        while j < len(rows) and rows[j]["Pts"] == rows[i]["Pts"]:
+            j += 1
+        level, n = rows[i:j], j - i
+        if n > 1:
+            own = {r["team"]: [0, 0] for r in level}            # points, goal difference
+            games = [m for m in matches if m["played"] and m["home"] in own and m["away"] in own]
+            if len(games) >= n * (n - 1):
+                for m in games:
+                    d = m["hs"] - m["as"]
+                    h, a = own[m["home"]], own[m["away"]]
+                    h[0] += 3 if d > 0 else 1 if d == 0 else 0
+                    a[0] += 3 if d < 0 else 1 if d == 0 else 0
+                    h[1] += d
+                    a[1] -= d
+                level.sort(key=lambda r: (-own[r["team"]][0], -own[r["team"]][1]) + overall(r))
+        out += level
+        i = j
+    return out
+
+
 def compute_standings(matches):
-    """Single 20-team league table from finished results, ranked Pts→GD→GF→name."""
+    """Single 20-team league table from finished results, ranked by the league's rules (rank_rows)."""
     T = {}
     for m in matches:
         if not m["played"]:
@@ -353,7 +382,7 @@ def compute_standings(matches):
         # PPDA: season average of the per-match values (a rate stat, not a sum).
         r["ppda"] = round(r["ppda_sum"] / r["ppda_n"], 2) if r["ppda_n"] else None
         del r["ppda_sum"], r["ppda_n"]
-    rows.sort(key=lambda r: (-r["Pts"], -r["GD"], -r["GF"], r["team"]))
+    rows = rank_rows(rows, matches)
     for i, r in enumerate(rows, 1):
         r["rank"] = i
     return rows
