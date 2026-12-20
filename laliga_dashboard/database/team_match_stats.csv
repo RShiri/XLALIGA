@@ -319,6 +319,12 @@ match_id,date,team,opponent,side,goals,conceded,possession,shots,sot,passes,pass
 5868168,2026-12-13,Osasuna,Real Madrid,away,0,5,37,7,0,353,79,2,2,11,17,45,0.95
 5868165,2026-12-14,Espanyol,Celta Vigo,home,1,1,53,21,12,501,84,5,5,9,18,55,2.62
 5868165,2026-12-14,Celta Vigo,Espanyol,away,1,1,47,13,9,451,80,1,1,11,13,45,0.96
+5868179,2026-12-19,Sevilla,Racing Santander,home,4,0,40,23,14,399,78,8,4,6,19,53,4.02
+5868179,2026-12-19,Racing Santander,Sevilla,away,0,4,60,11,6,597,84,0,0,11,7,47,0.4
+5868180,2026-12-19,Valencia,Espanyol,home,0,2,51,15,9,447,80,2,2,10,19,44,1.06
+5868180,2026-12-19,Espanyol,Valencia,away,2,0,49,13,10,430,78,3,2,10,11,56,1.22
+5868177,2026-12-19,Osasuna,Villarreal,home,1,3,35,15,8,379,80,2,1,3,11,58,1.43
+5868177,2026-12-19,Villarreal,Osasuna,away,3,1,65,15,6,698,91,4,2,7,17,42,2.03
 5868239,2026-12-02,Real Sociedad,Real Madrid,home,0,4,44,8,7,459,87,0,0,7,10,50,0.29
 5868239,2026-12-02,Real Madrid,Real Sociedad,away,4,0,56,16,11,591,89,2,0,6,9,50,1.62
 5868237,2026-12-02,Barcelona,Atletico Madrid,home,2,1,57,13,8,650,88,5,4,6,10,57,2.52
