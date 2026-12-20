@@ -165,5 +165,8 @@ match_id,date,stage,venue,home,away,home_score,away_score,home_xg,away_xg,xg_est
 5868175,2026-12-19,,Spotify Camp Nou,Barcelona,Real Sociedad,3,0,2.67,0.77,1
 5868178,2026-12-20,,Estadio de Vallecas,Rayo Vallecano,Málaga,3,2,1.61,2.29,1
 5868173,2026-12-20,,Estadio Abanca-Balaídos,Celta Vigo,Atletico Madrid,0,2,0.48,0.87,1
+5868171,2026-12-20,,,Deportivo Alavés,Elche,2,0,,,0
+5868176,2026-12-20,,,Getafe,Levante,1,0,,,0
+5868174,2026-12-20,,,Deportivo A Coruña,Real Madrid,0,3,,,0
 5868239,2026-12-02,,,Real Sociedad,Real Madrid,0,4,0.29,1.62,1
 5868237,2026-12-02,,,Barcelona,Atletico Madrid,2,1,2.52,0.65,1
