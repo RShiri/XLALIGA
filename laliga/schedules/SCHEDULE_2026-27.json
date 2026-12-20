@@ -2,7 +2,7 @@
   "season": "2026-27",
   "competition": "LaLiga",
   "fotmob_league_id": "87",
-  "generated_utc": "2026-12-20T07:00:07.763026+00:00",
+  "generated_utc": "2026-12-20T19:19:02.460108+00:00",
   "matches": [
     {
       "fotmob_id": 5868011,
@@ -2309,10 +2309,10 @@
       "away": "Málaga",
       "home_id": "8370",
       "away_id": "9864",
-      "home_score": null,
-      "away_score": null,
-      "status": "N",
-      "finished": false
+      "home_score": 3,
+      "away_score": 2,
+      "status": "F",
+      "finished": true
     },
     {
       "fotmob_id": 5868173,
@@ -2323,10 +2323,10 @@
       "away": "Atletico Madrid",
       "home_id": "9910",
       "away_id": "9906",
-      "home_score": null,
-      "away_score": null,
-      "status": "N",
-      "finished": false
+      "home_score": 0,
+      "away_score": 2,
+      "status": "F",
+      "finished": true
     },
     {
       "fotmob_id": 5868171,
@@ -2339,7 +2339,7 @@
       "away_id": "10268",
       "home_score": null,
       "away_score": null,
-      "status": "N",
+      "status": "L",
       "finished": false
     },
     {
@@ -2353,7 +2353,7 @@
       "away_id": "8581",
       "home_score": null,
       "away_score": null,
-      "status": "N",
+      "status": "L",
       "finished": false
     },
     {

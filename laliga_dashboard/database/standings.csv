@@ -1,7 +1,7 @@
 position,team,played,won,drawn,lost,gf,ga,gd,points
 1,Barcelona,18,17,0,1,71,18,53,51
 2,Real Madrid,17,13,1,3,44,14,30,40
-3,Atletico Madrid,17,11,2,4,37,22,15,35
+3,Atletico Madrid,18,12,2,4,39,22,17,38
 4,Real Betis,16,9,4,3,28,23,5,31
 5,Sevilla,17,8,5,4,32,23,9,29
 6,Villarreal,17,8,3,6,29,21,8,27
@@ -9,13 +9,13 @@ position,team,played,won,drawn,lost,gf,ga,gd,points
 8,Athletic Club,16,6,6,4,26,17,9,24
 9,Espanyol,17,5,6,6,19,17,2,21
 10,Deportivo Alavés,16,5,6,5,25,24,1,21
-11,Racing Santander,17,6,3,8,25,40,-15,21
-12,Deportivo A Coruña,16,4,7,5,20,24,-4,19
-13,Osasuna,17,5,4,8,17,32,-15,19
-14,Rayo Vallecano,16,5,3,8,18,30,-12,18
+11,Rayo Vallecano,17,6,3,8,21,32,-11,21
+12,Racing Santander,17,6,3,8,25,40,-15,21
+13,Deportivo A Coruña,16,4,7,5,20,24,-4,19
+14,Osasuna,17,5,4,8,17,32,-15,19
 15,Valencia,17,4,5,8,15,25,-10,17
-16,Celta Vigo,16,2,8,6,14,19,-5,14
+16,Celta Vigo,17,2,8,7,14,21,-7,14
 17,Levante,16,2,7,7,22,30,-8,13
 18,Getafe,16,3,4,9,8,26,-18,13
 19,Elche,16,2,6,8,17,26,-9,12
-20,Málaga,16,0,5,11,13,40,-27,5
+20,Málaga,17,0,5,12,15,43,-28,5
