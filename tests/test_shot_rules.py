@@ -52,11 +52,18 @@ def test_one_shot(kind, quals, blocked, on_target):
 
 
 def test_team_counts_and_scraper_agree():
-    want = {"shots_on_target": {"home": 3, "away": 0}, "saves": {"home": 0, "away": 1}}
+    want = {"shots": {"home": 6, "away": 0}, "shots_on_target": {"home": 3, "away": 0}, "saves": {"home": 0, "away": 1}}
     evs = match()["events"]
     assert R.team_counts(evs, 1, 2) == want
     got = scraper._compute_ws_stats(evs, 1, 2)
     assert {k: got[k] for k in want} == want
+
+
+@pytest.mark.parametrize("kind,quals,shot", [
+    ("Goal", (), True), ("Goal", ("OwnGoal",), False), ("SavedShot", ("Blocked",), True),
+    ("MissedShots", (), True), ("ShotOnPost", (), True), ("Save", (), False)])
+def test_own_goal_is_not_a_shot(kind, quals, shot):
+    assert R.is_shot(ev(1, kind, 1, *quals)) == shot
 
 
 def test_match_file():

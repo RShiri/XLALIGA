@@ -626,7 +626,6 @@ def _compute_ws_stats(events: list, home_tid, away_tid) -> dict:
     Used as the stats source when FotMob's matchDetails API is unavailable.
     xG is intentionally absent — WhoScored events carry no expected-goals data.
     """
-    SHOT_ALL = {"Goal", "SavedShot", "MissedShots", "ShotOnPost", "BlockedShot"}
     DUEL     = {"Aerial", "Tackle", "TakeOn"}
 
     # Drop penalty-shootout kicks (period 5): they decide the tie but are not match
@@ -639,10 +638,9 @@ def _compute_ws_stats(events: list, home_tid, away_tid) -> dict:
     def per_team(fn):
         return {"home": fn(home_tid), "away": fn(away_tid)}
 
-    shots = per_team(lambda tid: sum(1 for e in events if _t(e) in SHOT_ALL and e.get("teamId") == tid))
-    # Blocked shots are not on target, and a Save event can be an outfield block: see shot_rules.py.
+    # An own goal is not a shot, blocked shots are not on target, and a Save event can be an outfield block: see shot_rules.py.
     counts = team_counts(events, home_tid, away_tid)
-    sot, saves = counts["shots_on_target"], counts["saves"]
+    shots, sot, saves = counts["shots"], counts["shots_on_target"], counts["saves"]
     # A Foul event is logged twice — Successful for the team that won it,
     # Unsuccessful for the team that committed it. "Fouls" = fouls committed.
     fouls = per_team(lambda tid: sum(1 for e in events

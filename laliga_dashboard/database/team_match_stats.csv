@@ -50,15 +50,15 @@ match_id,date,team,opponent,side,goals,conceded,possession,shots,sot,passes,pass
 5868040,2026-08-29,Sevilla,Atletico Madrid,home,1,3,43,20,5,417,81,1,1,2,20,47,1.07
 5868040,2026-08-29,Atletico Madrid,Sevilla,away,3,1,57,12,5,554,86,2,1,4,16,53,0.97
 5868038,2026-08-30,Real Madrid,Málaga,home,4,0,57,19,8,631,92,4,2,1,6,58,2.53
-5868038,2026-08-30,Málaga,Real Madrid,away,0,4,43,15,1,483,88,0,0,4,9,42,0.69
+5868038,2026-08-30,Málaga,Real Madrid,away,0,4,43,14,1,483,88,0,0,4,9,42,0.69
 5868033,2026-08-30,Deportivo A Coruña,Valencia,home,3,1,45,11,4,486,83,2,1,3,14,53,1.03
-5868033,2026-08-30,Valencia,Deportivo A Coruña,away,1,3,55,14,4,605,86,1,0,3,5,47,1.06
+5868033,2026-08-30,Valencia,Deportivo A Coruña,away,1,3,55,12,4,605,86,1,0,3,5,47,1.06
 5868032,2026-08-30,Celta Vigo,Athletic Club,home,0,2,54,8,2,607,88,3,3,5,8,32,1.11
 5868032,2026-08-30,Athletic Club,Celta Vigo,away,2,0,46,17,7,525,87,5,4,2,17,68,2.61
 5868036,2026-08-31,Osasuna,Getafe,home,1,0,45,10,2,410,78,3,2,1,17,50,1.65
 5868036,2026-08-31,Getafe,Osasuna,away,0,1,55,11,1,502,82,2,2,1,14,50,0.99
 5868034,2026-08-31,Barcelona,Rayo Vallecano,home,5,2,68,26,9,689,90,7,5,3,4,58,3.31
-5868034,2026-08-31,Rayo Vallecano,Barcelona,away,2,5,32,12,5,331,74,4,2,5,11,42,1.72
+5868034,2026-08-31,Rayo Vallecano,Barcelona,away,2,5,32,11,5,331,74,4,2,5,11,42,1.72
 5868043,2026-09-04,Real Betis,Real Madrid,home,1,0,42,10,5,448,87,1,0,6,11,55,0.75
 5868043,2026-09-04,Real Madrid,Real Betis,away,0,1,58,20,8,631,92,7,7,4,13,45,3.29
 5868042,2026-09-05,Athletic Club,Atletico Madrid,home,3,0,38,11,4,420,82,3,0,5,8,55,1.45
@@ -66,7 +66,7 @@ match_id,date,team,opponent,side,goals,conceded,possession,shots,sot,passes,pass
 5868048,2026-09-05,Rayo Vallecano,Racing Santander,home,3,2,49,16,10,438,82,1,0,2,15,42,1.08
 5868048,2026-09-05,Racing Santander,Rayo Vallecano,away,2,3,51,9,4,455,81,1,1,6,12,58,0.53
 5868050,2026-09-05,Villarreal,Deportivo A Coruña,home,2,3,63,17,5,692,90,3,2,0,14,49,1.56
-5868050,2026-09-05,Deportivo A Coruña,Villarreal,away,3,2,37,9,3,409,85,3,1,4,14,51,1.2
+5868050,2026-09-05,Deportivo A Coruña,Villarreal,away,3,2,37,8,3,409,85,3,1,4,14,51,1.2
 5868049,2026-09-06,Valencia,Barcelona,home,0,5,26,3,2,314,73,2,2,5,7,43,0.74
 5868049,2026-09-06,Barcelona,Valencia,away,5,0,74,25,10,824,92,7,4,2,6,57,4.19
 5868041,2026-09-06,Deportivo Alavés,Osasuna,home,5,2,50,12,7,433,85,4,1,3,14,49,1.38
@@ -105,14 +105,14 @@ match_id,date,team,opponent,side,goals,conceded,possession,shots,sot,passes,pass
 5868069,2026-09-15,Espanyol,Rayo Vallecano,away,1,2,45,19,5,400,80,2,1,0,15,45,1.54
 5868061,2026-09-15,Deportivo Alavés,Valencia,home,0,1,43,15,3,391,79,2,2,2,7,56,1.1
 5868061,2026-09-15,Valencia,Deportivo Alavés,away,1,0,57,10,3,518,82,1,0,3,14,44,0.83
-5868065,2026-09-15,Elche,Real Madrid,home,2,3,56,12,3,576,91,1,0,2,21,42,0.88
+5868065,2026-09-15,Elche,Real Madrid,home,2,3,56,11,3,576,91,1,0,2,21,42,0.88
 5868065,2026-09-15,Real Madrid,Elche,away,3,2,44,20,4,460,89,5,3,1,8,58,2.81
 5868062,2026-09-16,Atletico Madrid,Osasuna,home,4,0,68,26,11,700,88,10,7,1,8,60,4.25
 5868062,2026-09-16,Osasuna,Atletico Madrid,away,0,4,32,3,1,343,74,1,1,7,12,40,0.52
 5868064,2026-09-16,Deportivo A Coruña,Sevilla,home,0,1,53,4,3,544,86,0,0,5,15,49,0.18
 5868064,2026-09-16,Sevilla,Deportivo A Coruña,away,1,0,47,11,6,472,82,1,1,3,16,51,0.77
 5868066,2026-09-16,Barcelona,Racing Santander,home,7,2,69,30,9,692,91,13,8,0,10,56,7.15
-5868066,2026-09-16,Racing Santander,Barcelona,away,2,7,31,6,3,305,79,3,1,3,13,44,1.78
+5868066,2026-09-16,Racing Santander,Barcelona,away,2,7,31,5,3,305,79,3,1,3,13,44,1.78
 5868063,2026-09-17,Real Betis,Getafe,home,1,0,75,22,8,699,89,4,3,2,13,59,2.26
 5868063,2026-09-17,Getafe,Real Betis,away,0,1,25,8,2,246,68,0,0,6,24,41,0.32
 5868068,2026-09-17,Málaga,Villarreal,home,1,3,37,5,1,386,81,0,0,3,17,49,0.3
@@ -120,7 +120,7 @@ match_id,date,team,opponent,side,goals,conceded,possession,shots,sot,passes,pass
 5868067,2026-10-21,Levante,Athletic Club,home,3,1,38,12,7,366,77,3,1,3,13,44,2.11
 5868067,2026-10-21,Athletic Club,Levante,away,1,3,62,21,4,591,85,1,0,4,12,56,1.56
 5868075,2026-09-18,Espanyol,Elche,home,1,3,66,23,4,578,88,2,2,3,14,47,1.02
-5868075,2026-09-18,Elche,Espanyol,away,3,1,34,10,6,299,68,3,0,4,9,53,0.98
+5868075,2026-09-18,Elche,Espanyol,away,3,1,34,9,6,299,68,3,0,4,9,53,0.98
 5868077,2026-09-19,Osasuna,Rayo Vallecano,home,1,1,37,10,3,308,70,1,0,1,21,39,0.79
 5868077,2026-09-19,Rayo Vallecano,Osasuna,away,1,1,63,19,2,525,83,1,0,2,13,61,1.02
 5868071,2026-09-19,Athletic Club,Deportivo Alavés,home,0,0,69,24,6,668,90,1,1,0,14,59,1.56
@@ -138,7 +138,7 @@ match_id,date,team,opponent,side,goals,conceded,possession,shots,sot,passes,pass
 5868080,2026-09-20,Villarreal,Levante,home,3,1,62,21,7,658,89,7,4,0,9,46,3.76
 5868080,2026-09-20,Levante,Villarreal,away,1,3,38,6,1,410,82,2,2,3,10,54,0.89
 5868079,2026-09-20,Valencia,Real Sociedad,home,2,3,54,22,5,475,84,1,1,3,9,57,1.38
-5868079,2026-09-20,Real Sociedad,Valencia,away,3,2,46,22,6,403,82,2,1,4,12,43,2.02
+5868079,2026-09-20,Real Sociedad,Valencia,away,3,2,46,21,6,403,82,2,1,4,12,43,2.02
 5868086,2026-10-09,Málaga,Espanyol,home,1,1,58,15,7,544,88,0,0,2,10,49,0.59
 5868086,2026-10-09,Espanyol,Málaga,away,1,1,42,9,4,390,79,1,1,6,15,51,0.99
 5868081,2026-10-10,Deportivo Alavés,Atletico Madrid,home,1,2,32,8,3,363,81,1,0,5,11,49,1.03
@@ -152,7 +152,7 @@ match_id,date,team,opponent,side,goals,conceded,possession,shots,sot,passes,pass
 5868090,2026-10-11,Real Sociedad,Deportivo A Coruña,home,3,2,40,12,4,380,82,2,1,6,14,38,1.21
 5868090,2026-10-11,Deportivo A Coruña,Real Sociedad,away,2,3,60,21,7,566,86,3,2,1,13,62,1.9
 5868082,2026-10-11,Real Betis,Osasuna,home,5,2,52,20,7,544,91,3,0,3,11,45,2.46
-5868082,2026-10-11,Osasuna,Real Betis,away,2,5,48,12,5,503,88,2,0,3,13,55,1.4
+5868082,2026-10-11,Osasuna,Real Betis,away,2,5,48,11,5,503,88,2,0,3,13,55,1.4
 5868087,2026-10-11,Racing Santander,Valencia,home,2,2,54,20,11,577,85,1,0,0,15,44,1.04
 5868087,2026-10-11,Valencia,Racing Santander,away,2,2,46,10,2,486,78,4,2,9,10,56,1.61
 5868085,2026-10-12,Levante,Sevilla,home,3,3,57,20,8,553,81,3,2,2,7,48,1.82
@@ -241,7 +241,7 @@ match_id,date,team,opponent,side,goals,conceded,possession,shots,sot,passes,pass
 5868121,2026-11-08,Barcelona,Atletico Madrid,away,2,1,63,19,4,705,91,2,1,3,14,45,1.14
 5868132,2026-11-20,Athletic Club,Espanyol,home,0,1,58,17,6,520,84,3,3,2,16,52,1.77
 5868132,2026-11-20,Espanyol,Athletic Club,away,1,0,42,6,3,383,77,1,0,6,13,48,0.39
-5868131,2026-11-21,Deportivo Alavés,Deportivo A Coruña,home,3,1,48,22,8,404,82,4,1,2,20,45,2.62
+5868131,2026-11-21,Deportivo Alavés,Deportivo A Coruña,home,3,1,48,21,8,404,82,4,1,2,20,45,2.62
 5868131,2026-11-21,Deportivo A Coruña,Deportivo Alavés,away,1,3,52,7,2,427,78,0,0,5,15,55,0.24
 5868138,2026-11-21,Rayo Vallecano,Valencia,home,0,1,64,21,5,593,86,0,0,1,12,48,0.62
 5868138,2026-11-21,Valencia,Rayo Vallecano,away,1,0,36,11,2,329,79,0,0,5,17,52,0.44
@@ -250,7 +250,7 @@ match_id,date,team,opponent,side,goals,conceded,possession,shots,sot,passes,pass
 5868139,2026-11-21,Real Madrid,Celta Vigo,home,2,1,64,24,7,669,90,6,5,3,4,65,3.94
 5868139,2026-11-21,Celta Vigo,Real Madrid,away,1,2,36,8,4,392,80,1,0,5,13,35,1.23
 5868133,2026-11-22,Barcelona,Villarreal,home,3,2,70,30,9,664,89,8,6,0,11,57,3.86
-5868133,2026-11-22,Villarreal,Barcelona,away,2,3,30,5,2,291,73,1,0,7,19,43,0.28
+5868133,2026-11-22,Villarreal,Barcelona,away,2,3,30,4,2,291,73,1,0,7,19,43,0.28
 5868137,2026-11-22,Racing Santander,Real Sociedad,home,3,2,37,12,8,402,74,6,3,5,10,45,2.87
 5868137,2026-11-22,Real Sociedad,Racing Santander,away,2,3,63,31,7,659,87,4,4,3,10,55,2.89
 5868136,2026-11-22,Osasuna,Málaga,home,1,0,47,11,2,496,81,2,1,0,15,52,1.17
@@ -297,7 +297,7 @@ match_id,date,team,opponent,side,goals,conceded,possession,shots,sot,passes,pass
 5868155,2026-12-06,Valencia,Getafe,away,3,0,40,5,3,311,69,4,1,4,15,55,2.06
 5868153,2026-12-06,Atletico Madrid,Real Betis,home,5,6,61,15,7,754,87,5,2,3,12,44,2.98
 5868153,2026-12-06,Real Betis,Atletico Madrid,away,6,5,39,13,9,480,85,5,1,2,6,56,1.97
-5868159,2026-12-07,Sevilla,Málaga,home,6,1,51,18,9,450,74,7,3,1,18,59,2.81
+5868159,2026-12-07,Sevilla,Málaga,home,6,1,51,17,9,450,74,7,3,1,18,59,2.81
 5868159,2026-12-07,Málaga,Sevilla,away,1,6,49,9,1,429,79,0,0,3,11,41,0.36
 5868164,2026-12-11,Elche,Sevilla,home,0,0,61,14,2,552,83,1,1,3,16,57,0.9
 5868164,2026-12-11,Sevilla,Elche,away,0,0,39,9,3,359,77,0,0,2,13,43,0.4
@@ -310,8 +310,8 @@ match_id,date,team,opponent,side,goals,conceded,possession,shots,sot,passes,pass
 5868162,2026-12-12,Real Betis,Racing Santander,home,1,1,59,23,6,723,87,9,8,3,6,42,3.22
 5868162,2026-12-12,Racing Santander,Real Betis,away,1,1,41,8,4,497,81,3,2,5,5,58,1.03
 5868161,2026-12-13,Atletico Madrid,Valencia,home,2,2,63,12,2,646,89,1,1,1,14,55,0.66
-5868161,2026-12-13,Valencia,Atletico Madrid,away,2,2,37,5,3,377,77,3,1,1,13,45,1.42
-5868163,2026-12-13,Deportivo A Coruña,Athletic Club,home,1,1,29,5,1,304,70,1,0,4,6,50,0.28
+5868161,2026-12-13,Valencia,Atletico Madrid,away,2,2,37,4,3,377,77,3,1,1,13,45,1.42
+5868163,2026-12-13,Deportivo A Coruña,Athletic Club,home,1,1,29,4,1,304,70,1,0,4,6,50,0.28
 5868163,2026-12-13,Athletic Club,Deportivo A Coruña,away,1,1,71,25,4,728,84,0,0,0,14,50,1.1
 5868169,2026-12-13,Real Sociedad,Getafe,home,2,0,71,13,5,638,85,2,1,3,11,45,1.7
 5868169,2026-12-13,Getafe,Real Sociedad,away,0,2,29,12,3,261,66,1,1,3,18,55,0.73
@@ -321,14 +321,14 @@ match_id,date,team,opponent,side,goals,conceded,possession,shots,sot,passes,pass
 5868165,2026-12-14,Celta Vigo,Espanyol,away,1,1,47,13,4,451,80,1,1,5,13,45,0.96
 5868179,2026-12-19,Sevilla,Racing Santander,home,4,0,40,23,10,399,78,8,4,3,19,53,4.02
 5868179,2026-12-19,Racing Santander,Sevilla,away,0,4,60,11,3,597,84,0,0,7,7,47,0.4
-5868180,2026-12-19,Valencia,Espanyol,home,0,2,51,15,4,447,80,2,2,6,19,44,1.06
+5868180,2026-12-19,Valencia,Espanyol,home,0,2,51,14,4,447,80,2,2,6,19,44,1.06
 5868180,2026-12-19,Espanyol,Valencia,away,2,0,49,13,6,430,78,3,2,5,11,56,1.22
 5868177,2026-12-19,Osasuna,Villarreal,home,1,3,35,15,6,379,80,2,1,3,11,58,1.43
 5868177,2026-12-19,Villarreal,Osasuna,away,3,1,65,15,6,698,91,4,2,5,17,42,2.03
 5868175,2026-12-19,Barcelona,Real Sociedad,home,3,0,61,20,7,762,93,4,3,4,8,48,2.67
 5868175,2026-12-19,Real Sociedad,Barcelona,away,0,3,39,11,4,485,90,1,1,4,12,52,0.77
 5868178,2026-12-20,Rayo Vallecano,Málaga,home,3,2,48,17,8,433,80,4,3,2,6,56,1.61
-5868178,2026-12-20,Málaga,Rayo Vallecano,away,2,3,52,18,4,461,81,5,3,6,7,44,2.29
+5868178,2026-12-20,Málaga,Rayo Vallecano,away,2,3,52,17,4,461,81,5,3,6,7,44,2.29
 5868173,2026-12-20,Celta Vigo,Atletico Madrid,home,0,2,41,13,3,453,84,1,1,4,19,44,0.48
 5868173,2026-12-20,Atletico Madrid,Celta Vigo,away,2,0,59,17,6,646,88,1,0,3,9,56,0.87
 5868171,2026-12-20,Deportivo Alavés,Elche,home,2,0,42,18,7,380,80,5,3,2,17,50,3.15

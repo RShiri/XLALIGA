@@ -255,6 +255,10 @@ def build_matches(season, schedule):
             # carry FotMob's own numbers, which are right.
             if "whoscored" in (rich.get("_sources") or ["whoscored"]) and rich.get("events"):
                 tc = team_counts(rich["events"], rich.get("home", {}).get("teamId"), rich.get("away", {}).get("teamId"))
+                # Total shots: they also counted an own goal as a shot of the side that conceded it. As in
+                # the scraper, FotMob's number is kept when it is the larger one.
+                fm_sh = (rich.get("stats_by_source") or {}).get("fotmob", {}).get("shots") or {}
+                stats["shots"] = [max(tc["shots"][s], fm_sh.get(s) or 0) for s in ("home", "away")]
                 stats["sot"] = [tc["shots_on_target"]["home"], tc["shots_on_target"]["away"]]
                 stats["saves"] = [tc["saves"]["home"], tc["saves"]["away"]]
             sources = rich.get("_sources", [])
