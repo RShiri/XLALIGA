@@ -543,10 +543,20 @@ def per_match_rows(match_dir=MATCH_DIR):
 
 def main():
     # Per-season aggregation: matches/<season>/<id>.json → window.LL_PLAYERS[season].
+    import build_cache as bc   # a season whose files have not changed keeps its rows
+    from build_match_details import _schedule_names
+    names = sorted((k, list(v)) for k, v in _schedule_names()[0].items())
     seasons = {}
     for sd in sorted(glob.glob(os.path.join(MATCH_DIR, "*"))):
         if os.path.isdir(sd):
-            seasons[os.path.basename(sd)] = aggregate(sd)
+            season = os.path.basename(sd)
+            key = bc.sig(bc.folder_stamp(sd), names, sorted(_schedule_names()[1].items()))
+            rows = bc.get("players", season, key)
+            if rows is None:
+                rows = json.loads(json.dumps(aggregate(sd), ensure_ascii=False))
+                bc.put("players", season, key, rows)
+            seasons[season] = rows
+    bc.save()
     # Also fold any loose files saved directly under matches/ into the default season.
     loose = aggregate(MATCH_DIR)
     if loose:

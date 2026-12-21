@@ -642,25 +642,44 @@ def write_detail(match_data, match_id=None):
 
 
 def main():
+    import build_cache as bc   # skip matches whose inputs have not changed (see build_cache.py)
     os.makedirs(OUT_DIR, exist_ok=True)
-    built = 0
+    built = skipped = rebuilt = 0
     index = []
+    by_id, by_fold = _schedule_names()
+    names = bc.sig(sorted(by_fold.items()))
+    keep = set()
     for f in sorted(glob.glob(os.path.join(MATCH_DIR, "**", "*.json"), recursive=True)):
         if not is_match_file(f):
             continue  # skip scraper cache files
+        mid = _match_id_from_file(f)
+        rel = os.path.relpath(f, MATCH_DIR).replace("\\", "/")
+        keep.add(rel)
+        key = bc.sig(bc.file_stamp(f), by_id.get(str(mid)), names, _match_extra(mid), find_png(mid))
+        was = bc.get("detail", rel, key)
+        if was == "-" or (was == "w" and os.path.exists(os.path.join(OUT_DIR, mid + ".js"))):
+            skipped += 1
+            if was == "w":
+                index.append(mid)
+                built += 1
+            continue
         d = json.load(open(f, encoding="utf-8"))
         if not d.get("events") or d["home"].get("score") is None:
+            bc.put("detail", rel, key, "-")
             continue  # only finished games with events get an interactive page
-        mid = _match_id_from_file(f)
         write_detail(d, mid)
+        bc.put("detail", rel, key, "w")
+        rebuilt += 1
         index.append(mid)
         built += 1
+    bc.drop("detail", keep)
+    bc.save()
     # index of which matches have a detail page (used by the main site to link)
     with open(os.path.join(OUT_DIR, "_index.js"), "w", encoding="utf-8") as fh:
         fh.write("window.MATCH_DETAIL_INDEX = ")
         json.dump(index, fh, ensure_ascii=False)
         fh.write(";\n")
-    print(f"Wrote {built} match detail files to {OUT_DIR}")
+    print(f"Wrote {built} match detail files to {OUT_DIR} ({rebuilt} rebuilt, {skipped} unchanged)")
 
 
 if __name__ == "__main__":

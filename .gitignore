@@ -32,3 +32,7 @@ laliga/whoscored_ids.json
 # half-written match file / "rebuild needed" mark (backfill.py)
 *.part
 .rebuild_pending
+
+# incremental build cache (local, see <pkg>_dashboard/build_cache.py)
+.build_cache.json
+.build_cache.json.tmp
