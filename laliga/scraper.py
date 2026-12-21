@@ -36,6 +36,8 @@ from pathlib import Path
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(_REPO_ROOT))
 
+from laliga.shot_rules import team_counts  # noqa: E402
+
 try:
     from dotenv import load_dotenv
     load_dotenv(_REPO_ROOT / ".env", override=False)
@@ -625,7 +627,6 @@ def _compute_ws_stats(events: list, home_tid, away_tid) -> dict:
     xG is intentionally absent — WhoScored events carry no expected-goals data.
     """
     SHOT_ALL = {"Goal", "SavedShot", "MissedShots", "ShotOnPost", "BlockedShot"}
-    SHOT_ON  = {"Goal", "SavedShot"}
     DUEL     = {"Aerial", "Tackle", "TakeOn"}
 
     # Drop penalty-shootout kicks (period 5): they decide the tie but are not match
@@ -639,9 +640,9 @@ def _compute_ws_stats(events: list, home_tid, away_tid) -> dict:
         return {"home": fn(home_tid), "away": fn(away_tid)}
 
     shots = per_team(lambda tid: sum(1 for e in events if _t(e) in SHOT_ALL and e.get("teamId") == tid))
-    sot   = per_team(lambda tid: sum(1 for e in events if _t(e) in SHOT_ON  and e.get("teamId") == tid))
-    # Save events belong to the goalkeeper's (defending) team.
-    saves = per_team(lambda tid: sum(1 for e in events if _t(e) == "Save" and e.get("teamId") == tid))
+    # Blocked shots are not on target, and a Save event can be an outfield block: see shot_rules.py.
+    counts = team_counts(events, home_tid, away_tid)
+    sot, saves = counts["shots_on_target"], counts["saves"]
     # A Foul event is logged twice — Successful for the team that won it,
     # Unsuccessful for the team that committed it. "Fouls" = fouls committed.
     fouls = per_team(lambda tid: sum(1 for e in events
@@ -852,15 +853,17 @@ def _parse_fotmob_shots(fm_data: dict, home_id: int, away_id: int) -> list[dict]
             "SavedShot":     "SavedShot",
             "AttemptSaved":  "SavedShot",
             "Miss":          "MissedShots",
-            "BlockedShot":   "MissedShots",
+            "BlockedShot":   "SavedShot",
             "ShotOnPost":    "ShotOnPost",
         }
         ev_type = outcome_map.get(s.get("eventType", ""), "MissedShots")
         is_goal = ev_type == "Goal"
 
         quals = []
-        if s.get("isOnTarget"):
-            pass
+        if s.get("isBlocked"):                 # as WhoScored writes it: see shot_rules.py
+            quals.append({"type": {"displayName": "Blocked"}})
+            if s.get("isSavedOffLine"):
+                quals.append({"type": {"displayName": "SavedOffline"}})
         if s.get("isBigChance"):
             quals.append({"type": {"displayName": "BigChance"}})
         bp = s.get("situation", "")

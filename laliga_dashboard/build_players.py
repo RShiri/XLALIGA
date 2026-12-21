@@ -15,8 +15,10 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.dirname(HERE))
 
 from build_match_details import norm, team_name, _match_extras, _player_rating, is_match_file
+from laliga.shot_rules import is_on_target  # noqa: E402
 from xg_model import (ascii_name, SHOT_TYPES, shot_xg, match_xg_by_event,
                       match_xgot_by_event, is_shootout, player_xa_from_events)
 
@@ -150,7 +152,7 @@ def _keeper_shot_extras(match_data, ex, xgot_by_event):
     for ev in match_data.get("events", []):
         t = ev.get("type", {})
         tname = t.get("displayName") if isinstance(t, dict) else None
-        if tname not in ("Goal", "SavedShot"):
+        if not is_on_target(ev):          # a blocked shot never reached the keeper
             continue
         if is_shootout(ev):
             continue

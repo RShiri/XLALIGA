@@ -23,6 +23,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 sys.path.insert(0, ROOT)
 
+from laliga.shot_rules import is_blocked, is_keeper_save, is_on_target  # noqa: E402
 from xg_model import (SHOT_TYPES, shot_xg, match_xg_by_event, match_xgot_by_event,
                       player_full_name, ascii_name, is_shootout, player_xa_from_events)
 
@@ -460,8 +461,8 @@ def extract(match_data):
                 # qualifiers (xGOT isn't defined for those) -- see match_xgot_by_event.
                 "xgot_model": xgot_by_event.get(id(ev)),
                 "goal": tname == "Goal",
-                "onTarget": tname in ("Goal", "SavedShot"),
-                "blocked": tname == "BlockedShot",
+                "onTarget": is_on_target(ev),
+                "blocked": is_blocked(ev),      # a SavedShot with "Blocked": see laliga/shot_rules.py
                 "post": tname == "ShotOnPost",
                 "body": meta["body"],
                 "sit": meta["situation"],
@@ -530,7 +531,7 @@ def extract(match_data):
                     break
             dribbles.append(d_entry)
 
-        elif tname == "Save":     # goalkeeper save (point event) — powers the All Goals Map
+        elif is_keeper_save(ev):  # goalkeeper save (point event) — powers the All Goals Map
             saves.append({        # rebound chain's grey keeper-save node
                 "team": side,
                 "x": round(ev.get("x", 0), 1),

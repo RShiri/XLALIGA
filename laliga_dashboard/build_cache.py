@@ -10,7 +10,7 @@ handful. This keeps, next to the raw scrapes (git-ignored), a small cache:
   rows instead of aggregating 380 raw files again.
 
 The code signature covers every .py in the dashboard folder, xg_core*/ and xgot_core/ (code and model files), and the package's
-team_colors.py, so any change to how pages are built rebuilds everything. Set <PKG>_FULL_BUILD=1
+team_colors.py and shot_rules.py, so any change to how pages are built rebuilds everything. Set <PKG>_FULL_BUILD=1
 (or delete the cache file) to force a full build.
 """
 import glob
@@ -36,7 +36,7 @@ def code_sig():
         files = sorted(glob.glob(os.path.join(_HERE, "*.py")))
         for d in ("xg_core", "xg_core_v3", "xgot_core"):   # the shot models and their weights
             files += sorted(glob.glob(os.path.join(_ROOT, d, "**", "*"), recursive=True))
-        files += [os.path.join(_ROOT, _PKG, "team_colors.py")]
+        files += [os.path.join(_ROOT, _PKG, f) for f in ("team_colors.py", "shot_rules.py")]
         for f in files:
             if os.path.isfile(f) and "__pycache__" not in f:
                 h.update(os.path.relpath(f, _ROOT).encode())

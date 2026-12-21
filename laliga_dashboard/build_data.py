@@ -25,6 +25,8 @@ import shutil
 import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from laliga.shot_rules import team_counts  # noqa: E402
 from xg_model import team_xg_from_events, team_ppda_from_events  # shared shot-extraction + xG (matches the PNGs)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -248,6 +250,13 @@ def build_matches(season, schedule):
         if rich:
             ms = rich.get("match_stats") or {}
             stats = _stat_line(ms)
+            # The stored counts of matches scraped before 2026-12-21 include blocked shots (and
+            # outfield blocks as saves): count both again from the events. FotMob-only matches
+            # carry FotMob's own numbers, which are right.
+            if "whoscored" in (rich.get("_sources") or ["whoscored"]) and rich.get("events"):
+                tc = team_counts(rich["events"], rich.get("home", {}).get("teamId"), rich.get("away", {}).get("teamId"))
+                stats["sot"] = [tc["shots_on_target"]["home"], tc["shots_on_target"]["away"]]
+                stats["saves"] = [tc["saves"]["home"], tc["saves"]["away"]]
             sources = rich.get("_sources", [])
             has_events = bool(rich.get("events"))
             # FotMob's own xG, kept aside BEFORE stats["xg"] below gets overwritten by our

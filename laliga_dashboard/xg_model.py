@@ -28,6 +28,7 @@ from xg_core_v3.features import (SHOT_TYPES as _V3_SHOT_TYPES,   # mirror iter_m
                                  is_shootout as _v3_is_shootout,  # exact shot filter, so
                                  _qual_set as _v3_qual_set)       # we score the same set
 from xgot_core.score import XGOTScorer         # placement-based xGOT (on-target shots only)
+from laliga.shot_rules import is_on_target  # noqa: E402
 
 _LEAGUE = "LaLiga"           # per-league calibration shift inside the artifacts
 _XG = XGScorer()             # scalar estimate_xg() — kept for tools/, NOT the live path
@@ -122,6 +123,19 @@ def match_xg_by_event(match_data):
     return out
 
 
+# The xGOT model was trained while blocked shots still counted as on target (they arrive as SavedShot,
+# see laliga/shot_rules.py), so on the shots that really reached the goal it came out 5% low: 10,467 xGOT
+# for 11,018 goals. Corrected on the log-odds, fitted 2026-12-21 on those 36,588 shots (all six
+# competitions, 2022-27); with each season held out, goals / xGOT went from 1.03-1.08 to 0.98-1.02.
+_XGOT_CAL = (1.037, 0.138)
+
+
+def _recalibrate_xgot(p):
+    p = min(max(p, 0.001), 0.999)
+    z = _XGOT_CAL[0] * math.log(p / (1 - p)) + _XGOT_CAL[1]
+    return round(min(1 / (1 + math.exp(-z)), 0.97), 3)
+
+
 def match_xgot_by_event(match_data):
     """id(event) -> calibrated xGOT for every on-target shot (Goal/SavedShot,
     non-penalty) in the match. Same id(event)-not-eventId gotcha as
@@ -139,9 +153,11 @@ def match_xgot_by_event(match_data):
         dn = t.get("displayName") if isinstance(t, dict) else None
         if dn == "Pass":
             prev_pass = ev
+        if not is_on_target(ev):          # off target, or blocked before it reached the goal
+            continue
         xgot = _XGOT.xgot_from_shot_event(ev, byid, prev_pass, league=_LEAGUE)
         if xgot is not None:
-            out[id(ev)] = xgot
+            out[id(ev)] = _recalibrate_xgot(xgot)
     return out
 
 
