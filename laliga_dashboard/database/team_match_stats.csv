@@ -337,6 +337,8 @@ match_id,date,team,opponent,side,goals,conceded,possession,shots,sot,passes,pass
 5868176,2026-12-20,Levante,Getafe,away,0,1,52,5,2,494,81,0,0,1,13,52,0.18
 5868174,2026-12-20,Deportivo A Coruña,Real Madrid,home,0,3,44,14,7,509,87,0,0,3,17,43,0.61
 5868174,2026-12-20,Real Madrid,Deportivo A Coruña,away,3,0,56,14,6,636,90,5,3,7,10,57,3.16
+5868172,2026-12-21,Athletic Club,Real Betis,home,2,1,48,18,4,499,80,4,3,3,7,52,1.94
+5868172,2026-12-21,Real Betis,Athletic Club,away,1,2,52,11,4,531,83,3,2,2,7,48,1.56
 5868239,2026-12-02,Real Sociedad,Real Madrid,home,0,4,44,8,3,459,87,0,0,4,10,50,0.29
 5868239,2026-12-02,Real Madrid,Real Sociedad,away,4,0,56,16,9,591,89,2,0,3,9,50,1.62
 5868237,2026-12-02,Barcelona,Atletico Madrid,home,2,1,57,13,7,650,88,5,4,4,10,57,2.52

@@ -168,6 +168,6 @@ match_id,date,stage,venue,home,away,home_score,away_score,home_xg,away_xg,xg_est
 5868171,2026-12-20,,,Deportivo Alavés,Elche,2,0,3.15,0.26,1
 5868176,2026-12-20,,,Getafe,Levante,1,0,1.41,0.18,1
 5868174,2026-12-20,,,Deportivo A Coruña,Real Madrid,0,3,0.61,3.16,1
-5868172,2026-12-21,,,Athletic Club,Real Betis,2,1,,,0
+5868172,2026-12-21,,Estadio de San Mamés,Athletic Club,Real Betis,2,1,1.94,1.56,1
 5868239,2026-12-02,,,Real Sociedad,Real Madrid,0,4,0.29,1.62,1
 5868237,2026-12-02,,,Barcelona,Atletico Madrid,2,1,2.52,0.65,1

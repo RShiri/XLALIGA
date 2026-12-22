@@ -23,6 +23,7 @@ the other, so when you add an entry here, consider adding it there too.
 ## Platform updates & changes
 
 <!-- progress:platform -->
+- **2026-12-22** — Weekly update (2026-27): schedule rc=0, backfill rc=0, took 410s, committed and pushed
 - **2026-12-20** — Weekly update (2026-27): schedule rc=0, backfill rc=0, pushed=True, took 1732s
 - **2026-12-13** — Weekly update (2026-27): schedule rc=0, backfill rc=0, pushed=True, took 1660s
 - **2026-12-13** — Weekly update (2026-27): schedule rc=0, backfill rc=0, pushed=True, took 1508s
@@ -228,6 +229,7 @@ the other, so when you add an entry here, consider adding it there too.
 <!-- progress:scrapes -->
 | When | Season | Trigger | Target | Result | Took | Notes |
 |---|---|---|---|---|---|---|
+| 2026-12-22 09:06 | 2026-27 | backfill.py | 1 match(es) | ✅ 1 saved | 6m 16s | — |
 | 2026-12-20 21:47 | 2026-27 | backfill.py | 3 match(es) | ✅ 3 saved | 28m 19s | — |
 | 2026-12-13 21:00 | 2026-27 | backfill.py | 2 match(es) | ✅ 2 saved | 26m 54s | — |
 | 2026-12-13 01:27 | 2026-27 | backfill.py | 1 match(es) | ✅ 1 saved | 24m 20s | — |
