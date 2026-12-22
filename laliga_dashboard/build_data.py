@@ -296,6 +296,11 @@ def build_matches(season, schedule):
             if xg_home is None or xg_away is None:
                 xg_home, xg_away = stats["xg"][0], stats["xg"][1]
 
+        # Postponed, abandoned or cancelled (schedule status "C"): never counts in the table,
+        # even when a rich file holds the events of an abandoned game.
+        cancelled = f.get("status") == "C" or bool(f.get("cancelled"))
+        if cancelled:
+            hs = as_ = None
         played = hs is not None and as_ is not None
         has_stats = stats["xg"][0] is not None or stats["shots"][0] is not None
         xg_home_understat = xg_away_understat = None
@@ -312,6 +317,7 @@ def build_matches(season, schedule):
             "hs": hs, "as": as_,
             "played": played,
             "upcoming": not played,
+            **({"cancelled": True} if cancelled else {}),
             "kickoff": f.get("kickoff_utc") or "",
             "has_stats": bool(has_stats),
             "has_events": has_events,
@@ -331,29 +337,47 @@ def build_matches(season, schedule):
 
 def rank_rows(rows, matches):
     """The table's order by the league's rules: points, then the games between the clubs that are level
-    (points, then goal difference) once all of those are played, then goal difference, goals for, name.
+    (points, then goal difference) once all of those are played, again among any of them still level
+    when three or more were level, then goal difference, goals for, name.
     The site applies the same rule in site/util.js RS_U.rank() (projection, position race)."""
     overall = lambda r: (-r["GD"], -r["GF"], r["team"])
+
+    def own_games(level):
+        """The level clubs in the order of the games between them. When that small table still leaves
+        some of them level (three or more were level), those apply it again among themselves alone
+        (two clubs: their own two games) before goal difference decides."""
+        n = len(level)
+        if n < 2:
+            return level
+        own = {r["team"]: [0, 0] for r in level}            # points, goal difference
+        games = [m for m in matches if m["played"] and m["home"] in own and m["away"] in own]
+        if len(games) < n * (n - 1):
+            return level                                    # not all played yet: goal difference
+        for m in games:
+            d = m["hs"] - m["as"]
+            h, a = own[m["home"]], own[m["away"]]
+            h[0] += 3 if d > 0 else 1 if d == 0 else 0
+            a[0] += 3 if d < 0 else 1 if d == 0 else 0
+            h[1] += d
+            a[1] -= d
+        key = lambda r: (-own[r["team"]][0], -own[r["team"]][1])
+        level = sorted(level, key=lambda r: key(r) + overall(r))
+        res, i = [], 0
+        while i < n:
+            j = i + 1
+            while j < n and key(level[j]) == key(level[i]):
+                j += 1
+            res += own_games(level[i:j]) if 1 < j - i < n else level[i:j]
+            i = j
+        return res
+
     rows = sorted(rows, key=lambda r: (-r["Pts"],) + overall(r))
     out, i = [], 0
     while i < len(rows):
         j = i + 1
         while j < len(rows) and rows[j]["Pts"] == rows[i]["Pts"]:
             j += 1
-        level, n = rows[i:j], j - i
-        if n > 1:
-            own = {r["team"]: [0, 0] for r in level}            # points, goal difference
-            games = [m for m in matches if m["played"] and m["home"] in own and m["away"] in own]
-            if len(games) >= n * (n - 1):
-                for m in games:
-                    d = m["hs"] - m["as"]
-                    h, a = own[m["home"]], own[m["away"]]
-                    h[0] += 3 if d > 0 else 1 if d == 0 else 0
-                    a[0] += 3 if d < 0 else 1 if d == 0 else 0
-                    h[1] += d
-                    a[1] -= d
-                level.sort(key=lambda r: (-own[r["team"]][0], -own[r["team"]][1]) + overall(r))
-        out += level
+        out += own_games(rows[i:j])
         i = j
     return out
 

@@ -23,7 +23,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 sys.path.insert(0, ROOT)
 
-from laliga.shot_rules import is_blocked, is_keeper_save, is_on_target  # noqa: E402
+from laliga.shot_rules import is_blocked, is_keeper_save, is_on_target, final_score  # noqa: E402
 from xg_model import (SHOT_TYPES, shot_xg, match_xg_by_event, match_xgot_by_event,
                       player_full_name, ascii_name, is_shootout, player_xa_from_events)
 
@@ -93,6 +93,27 @@ def _schedule_names():
     return _SCHED
 
 
+_SCHED_DATES = None
+
+
+def schedule_date(match_id):
+    """The fixture's date in our schedule (by FotMob id), or None. A raw file's meta date can be
+    the round's nominal date instead of the day the match was played."""
+    global _SCHED_DATES
+    if _SCHED_DATES is None:
+        _SCHED_DATES = {}
+        for path in sorted(glob.glob(os.path.join(SCHEDULE_DIR, "SCHEDULE_*.json"))):
+            try:
+                with open(path, encoding="utf-8") as fh:
+                    matches = json.load(fh).get("matches", [])
+            except (OSError, ValueError, AttributeError):
+                continue
+            for m in matches:
+                if m.get("fotmob_id") is not None and m.get("date"):
+                    _SCHED_DATES[str(m["fotmob_id"])] = str(m["date"])[:10]
+    return _SCHED_DATES.get(str(match_id)) if match_id is not None else None
+
+
 def team_name(match_id, side, raw_name):
     """Canonical (schedule) name for one side of a match. ``side`` is "home"/"away"."""
     by_id, by_fold = _schedule_names()
@@ -114,7 +135,7 @@ def _team_color(name):
 
 def _match_extras(match_data):
     """Per-playerId goals, assists, cards and sub on/off minutes from events."""
-    goals, assists, yellow, red, on_min, off_min = {}, {}, {}, {}, {}, {}
+    goals, assists, yellow, red, on_min, off_min, sent_min = {}, {}, {}, {}, {}, {}, {}
     end_min = 90
     for e in match_data.get("events", []):
         if is_shootout(e):
@@ -134,6 +155,7 @@ def _match_extras(match_data):
         if t == "Card":
             if "Red" in quals or "SecondYellow" in quals:
                 red[pid] = red.get(pid, 0) + 1
+                sent_min.setdefault(pid, m)   # sent off: no more minutes from here
                 if "SecondYellow" in quals:
                     yellow[pid] = yellow.get(pid, 0) + 1
             elif "Yellow" in quals:
@@ -143,7 +165,21 @@ def _match_extras(match_data):
         elif t == "SubstitutionOff":
             off_min[pid] = m
     return dict(goals=goals, assists=assists, yellow=yellow, red=red,
-                on_min=on_min, off_min=off_min, end_min=end_min)
+                on_min=on_min, off_min=off_min, sent_min=sent_min, end_min=end_min)
+
+
+def player_minutes(pid, started, ex):
+    """Minutes on the pitch: from kick-off (a starter) or coming on (a substitute) until the
+    player was substituted off, sent off (red or second yellow card) or the match ended.
+    A substitute who was later taken off gets (off - on); 0 for a player who never came on."""
+    on = 0 if started else ex["on_min"].get(pid)
+    if on is None:
+        return 0
+    end = ex["end_min"]
+    for m in (ex["off_min"].get(pid), (ex.get("sent_min") or {}).get(pid)):
+        if m is not None and m < end:
+            end = m
+    return max(0, end - on)
 
 
 def _player_rating(p):
@@ -185,13 +221,7 @@ def _lineup(side, ex, xg_map=None, xa_map=None, side_label=None, photo_lookup=No
         starter = bool(p.get("isFirstEleven"))
         on_m = ex["on_min"].get(pid)
         off_m = ex["off_min"].get(pid)
-        # minutes played
-        if starter:
-            mins = (off_m if off_m is not None else ex["end_min"])
-        elif on_m is not None:
-            mins = ex["end_min"] - on_m
-        else:
-            mins = 0
+        mins = player_minutes(pid, starter, ex)   # minutes played
         fmid = photo_lookup.get((side_label, _norm_player(p.get("name", ""))))
         entry = {
             "num": p.get("shirtNo"),
@@ -544,13 +574,14 @@ def extract(match_data):
     meta = match_data.get("meta", {})
     mid_date = meta.get("date", "")
     photo_lookup = _fotmob_photo_lookup(match_data)
+    hs, as_ = final_score(match_data)   # after extra time (WhoScored's fulltime is the 90-minute score)
 
     return {
         "home": {"name": norm(home.get("name", "Home")), "raw": home.get("name", ""),
-                 "score": home.get("score"), "pens": home.get("penalty_score"),
+                 "score": hs, "pens": home.get("penalty_score"),
                  "color": _team_color(home.get("name", ""))},
         "away": {"name": norm(away.get("name", "Away")), "raw": away.get("name", ""),
-                 "score": away.get("score"), "pens": away.get("penalty_score"),
+                 "score": as_, "pens": away.get("penalty_score"),
                  "color": _team_color(away.get("name", ""))},
         "date": mid_date,
         "venue": meta.get("venue", ""),
@@ -627,6 +658,8 @@ def write_detail(match_data, match_id=None):
     os.makedirs(OUT_DIR, exist_ok=True)
     detail = extract(match_data)
     detail["id"] = match_id
+    if schedule_date(match_id):
+        detail["date"] = schedule_date(match_id)   # the fixture's date, not the raw file's round date
     for side in ("home", "away"):
         detail[side]["name"] = team_name(match_id, side, detail[side]["raw"])
     detail["png"] = find_png(match_id)
@@ -656,7 +689,8 @@ def main():
         mid = _match_id_from_file(f)
         rel = os.path.relpath(f, MATCH_DIR).replace("\\", "/")
         keep.add(rel)
-        key = bc.sig(bc.file_stamp(f), by_id.get(str(mid)), names, _match_extra(mid), find_png(mid))
+        key = bc.sig(bc.file_stamp(f), by_id.get(str(mid)), names, _match_extra(mid), find_png(mid),
+                     schedule_date(mid))
         was = bc.get("detail", rel, key)
         if was == "-" or (was == "w" and os.path.exists(os.path.join(OUT_DIR, mid + ".js"))):
             skipped += 1

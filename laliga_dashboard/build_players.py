@@ -17,7 +17,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
 
-from build_match_details import norm, team_name, _match_extras, _player_rating, is_match_file
+from build_match_details import norm, team_name, _match_extras, _player_rating, is_match_file, player_minutes, schedule_date
 from laliga.shot_rules import is_on_target  # noqa: E402
 from xg_model import (ascii_name, SHOT_TYPES, shot_xg, match_xg_by_event,
                       match_xgot_by_event, is_shootout, player_xa_from_events)
@@ -120,7 +120,8 @@ def _keeper_windows(side_data, ex):
         on_m = 0 if started else ex["on_min"].get(pid)
         if on_m is None:
             continue  # bench keeper who never came on
-        windows.append((pid, on_m, ex["off_min"].get(pid)))
+        off_m = [m for m in (ex["off_min"].get(pid), (ex.get("sent_min") or {}).get(pid)) if m is not None]
+        windows.append((pid, on_m, min(off_m) if off_m else None))
     windows.sort(key=lambda w: w[1])
     return windows
 
@@ -387,14 +388,12 @@ def aggregate(match_dir=MATCH_DIR):
     n_zones = _XT_GRID_X * _XT_GRID_Y
     xt_shots, xt_goals, xt_moves = [0] * n_zones, [0] * n_zones, [0] * n_zones
     xt_trans = [[0] * n_zones for _ in range(n_zones)]
-    prog_zones_by_player: dict = {}   # playerId -> [(z0,z1), ...], for xT-added after the fit
+    prog_zones_by_player: dict = {}   # (playerId, team) -> [(z0,z1), ...], for xT-added after the fit
     for mid, d in _iter_played(match_dir):
         ex = _match_extras(d)
         shot_extras = _player_shot_extras(d)
         keeper_extras = _keeper_shot_extras(d, ex, match_xgot_by_event(d))
         prog_map = _progressive_actions(d)
-        for pid, pa in prog_map.items():
-            prog_zones_by_player.setdefault(pid, []).extend(pa["zones"])
         m_shots, m_goals, m_moves, m_trans = _xt_match_counts(d)
         for z in range(n_zones):
             xt_shots[z] += m_shots[z]; xt_goals[z] += m_goals[z]; xt_moves[z] += m_moves[z]
@@ -414,9 +413,17 @@ def aggregate(match_dir=MATCH_DIR):
                 came_on = on_m is not None
                 if not (started or came_on):
                     continue  # unused bench
-                rec = players.get(pid)
+                # One row per player AND club: a player who moved clubs in mid-season gets a row
+                # for each, so his goals and minutes stay with the club he played them for.
+                key = (pid, team)
+                rec = players.get(key)
                 if rec is None:
-                    rec = players[pid] = _new_player(pid, ascii_name(p.get("name", "")), team, p.get("position", ""))
+                    rec = players[key] = _new_player(pid, ascii_name(p.get("name", "")), team, "")
+                mins = player_minutes(pid, started, ex)
+                if started:   # position = where he started most often (ties: most minutes there)
+                    ps = rec.setdefault("_pos", {}).setdefault(p.get("position") or "", [0, 0])
+                    ps[0] += 1
+                    ps[1] += mins
                 if not rec.get("photo"):
                     fmid = photo_lookup.get((side, _norm_player(p.get("name", ""))))
                     if fmid:
@@ -424,9 +431,7 @@ def aggregate(match_dir=MATCH_DIR):
                 rec["mp"] += 1
                 if started:
                     rec["starts"] += 1
-                    rec["mins"] += (ex["off_min"].get(pid) if ex["off_min"].get(pid) is not None else ex["end_min"])
-                else:
-                    rec["mins"] += max(0, ex["end_min"] - on_m)
+                rec["mins"] += mins
                 sx = shot_extras.get(pid, {})
                 rec["g"] += ex["goals"].get(pid, 0)
                 rec["a"] += ex["assists"].get(pid, 0)
@@ -447,6 +452,7 @@ def aggregate(match_dir=MATCH_DIR):
                 if pa:
                     rec["prog_passes"] += pa["prog_passes"]
                     rec["prog_carries"] += pa["prog_carries"]
+                    prog_zones_by_player.setdefault(key, []).extend(pa["zones"])
                 rt = _player_rating(p)
                 if rt is not None:
                     rec["rating_sum"] += rt
@@ -460,13 +466,16 @@ def aggregate(match_dir=MATCH_DIR):
     # block above _xt_zone_of for the full rationale).
     xt_surface = _xt_solve(xt_shots, xt_goals, xt_moves, xt_trans)
     xt_added_by_player = {
-        pid: sum(xt_surface[z1] - xt_surface[z0] for z0, z1 in zones)
-        for pid, zones in prog_zones_by_player.items()
+        key: sum(xt_surface[z1] - xt_surface[z0] for z0, z1 in zones)
+        for key, zones in prog_zones_by_player.items()
     }
 
     out = []
-    for rec in players.values():
+    for key, rec in players.items():
         r = dict(rec)
+        pos = r.pop("_pos", None)
+        # "Sub" only for a player who never started for this club
+        r["pos"] = (max(pos.items(), key=lambda kv: (kv[1][0], kv[1][1]))[0] if pos else "Sub") or "Sub"
         r["ga"] = r["g"] + r["a"]
         r["rating"] = round(r["rating_sum"] / r["rating_n"], 2) if r["rating_n"] else None
         r["rating_best"] = round(r["rating_best"], 2) if r["rating_best"] else None
@@ -495,8 +504,8 @@ def aggregate(match_dir=MATCH_DIR):
         # xT added per 90, progressive actions only (see the xT comment block above
         # _xt_zone_of) — stored pre-computed as a rate, same as pass_pct, since the
         # Standouts view's minutes floor filters on raw stat values, not season totals.
-        r["xt_added_p90"] = (round(xt_added_by_player[r["pid"]] / r["mins"] * 90, 4)
-                             if r["mins"] and r["pid"] in xt_added_by_player else None)
+        r["xt_added_p90"] = (round(xt_added_by_player[key] / r["mins"] * 90, 4)
+                             if r["mins"] and key in xt_added_by_player else None)
         for v in list(SUM_STATS.values()) + ["mins"]:
             r[v] = int(round(r[v]))
         r.pop("rating_sum", None)
@@ -512,7 +521,7 @@ def per_match_rows(match_dir=MATCH_DIR):
         ex = _match_extras(d)
         shot_extras = _player_shot_extras(d)
         xa_map = player_xa_from_events(d)
-        date = d.get("meta", {}).get("date", "") or mid[:10].replace("_", "-")
+        date = schedule_date(mid) or d.get("meta", {}).get("date", "") or mid[:10].replace("_", "-")
         for side in ("home", "away"):
             other = "away" if side == "home" else "home"
             team = team_name(mid, side, d[side].get("name", ""))
@@ -524,8 +533,7 @@ def per_match_rows(match_dir=MATCH_DIR):
                 on_m = ex["on_min"].get(pid)
                 if not (started or on_m is not None):
                     continue
-                mins = (ex["off_min"].get(pid) if ex["off_min"].get(pid) is not None else ex["end_min"]) \
-                    if started else max(0, ex["end_min"] - on_m)
+                mins = player_minutes(pid, started, ex)
                 sx = shot_extras.get(pid, {})
                 row = dict(match_id=mid, date=date, team=team, opponent=opp,
                            player_id=pid, player=ascii_name(p.get("name", "")),
