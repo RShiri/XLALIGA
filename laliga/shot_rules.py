@@ -74,3 +74,45 @@ def team_counts(events, home_tid, away_tid):
         out["shots_on_target"][s] += is_on_target(ev)
         out["saves"][s] += is_keeper_save(ev)
     return out
+
+
+def _period(ev):
+    p = ev.get("period") or {}
+    return (p.get("value"), p.get("displayName") or "") if isinstance(p, dict) else (None, str(p))
+
+
+def has_extra_time(events):
+    """True when the events run into extra time (WhoScored periods 3 and 4)."""
+    for ev in events or []:
+        v, name = _period(ev)
+        if v in (3, 4) or "Extra" in name:
+            return True
+    return False
+
+
+def goals_from_events(events, home_tid, away_tid):
+    """(home, away) goals counted from the Goal events: an own goal counts for the other side,
+    penalty shoot-out kicks are left out."""
+    h = a = 0
+    for ev in events or []:
+        if _type(ev) != "Goal" or _is_shootout(ev):
+            continue
+        tid = ev.get("teamId")
+        if is_own_goal(ev):
+            tid = away_tid if tid == home_tid else home_tid if tid == away_tid else None
+        if tid == home_tid:
+            h += 1
+        elif tid == away_tid:
+            a += 1
+    return h, a
+
+
+def final_score(match_data):
+    """(home, away) score after extra time. WhoScored's scores.fulltime is the 90-minute score, so a
+    match that went to extra time takes its score from the goal events; any other match keeps the
+    stored score."""
+    home, away = match_data.get("home") or {}, match_data.get("away") or {}
+    events = match_data.get("events") or []
+    if has_extra_time(events):
+        return goals_from_events(events, home.get("teamId"), away.get("teamId"))
+    return home.get("score"), away.get("score")

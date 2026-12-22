@@ -36,7 +36,7 @@ from pathlib import Path
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(_REPO_ROOT))
 
-from laliga.shot_rules import team_counts  # noqa: E402
+from laliga.shot_rules import team_counts, has_extra_time, goals_from_events  # noqa: E402
 
 try:
     from dotenv import load_dotenv
@@ -92,6 +92,45 @@ _fetched_ids: set[int] = set()  # avoid re-fetching in the same run
 # placeholder-name remapping is needed (unlike the WC play-off slots). Kept as an
 # empty hook in case a feed ever uses an odd alias.
 FOTMOB_NAME_OVERRIDES: dict[str, str] = {}
+
+# FotMob shotmap coordinates are pitch metres, not WhoScored's 0-100 grid.
+FOTMOB_PITCH_X = 105.0
+FOTMOB_PITCH_Y = 68.0
+FOTMOB_COORDS_VERSION = "ws100"  # stamped on saved matches; see repair_fotmob_shots.py
+
+
+def fotmob_xy_to_ws(x, y) -> tuple[float, float]:
+    """FotMob shotmap x/y (metres, shooting team attacking toward x=105) -> WhoScored's
+    0-100 grid (attacking toward x=100). FotMob already gives every shot from its own
+    team's attacking perspective, exactly like WhoScored events and xg_core's fixed
+    x_sb=120 target, so neither side is flipped."""
+    return (float(x if x is not None else 52.5) * 100.0 / FOTMOB_PITCH_X,
+            float(y if y is not None else 34.0) * 100.0 / FOTMOB_PITCH_Y)
+
+
+# FotMob shotmap labels -> the WhoScored qualifier names xg_core reads
+# (xg_core_v3/features.py extract_qualifiers).
+FOTMOB_SHOT_TYPE_QUAL = {"leftfoot": "LeftFoot", "rightfoot": "RightFoot", "header": "Head"}
+FOTMOB_SITUATION_QUAL = {"penalty": "Penalty", "freekick": "DirectFreekick",
+                         "fastbreak": "FastBreak", "setpiece": "SetPiece",
+                         "throwinsetpiece": "SetPiece", "fromcorner": "FromCorner"}
+
+
+def fotmob_shot_qualifiers(s: dict) -> list[dict]:
+    """WhoScored-style qualifiers for one FotMob shotmap shot: big chance, situation
+    (penalty / free kick / corner / set piece / fast break) and body part. The old
+    mapping only kept penalties and turned every non-right-foot shot, headers
+    included, into "LeftFoot"."""
+    names = []
+    if s.get("isBigChance"):
+        names.append("BigChance")
+    sit = FOTMOB_SITUATION_QUAL.get(re.sub(r"[^a-z]", "", str(s.get("situation") or "").lower()))
+    if sit:
+        names.append(sit)
+    body = FOTMOB_SHOT_TYPE_QUAL.get(re.sub(r"[^a-z]", "", str(s.get("shotType") or "").lower()))
+    if body:
+        names.append(body)
+    return [{"type": {"displayName": n}} for n in names]
 
 # ══════════════════════════════════════════════════════════════════════════
 # SCHEDULE HELPERS – team name resolution without FotMob
@@ -817,6 +856,29 @@ def _parse_fotmob_stats(fm_data: dict) -> dict:
     return stats
 
 
+# FotMob shotmap fields copied onto each fallback shot event (as "_fotmob").
+_FOTMOB_SHOT_KEEP = ("expectedGoals", "expectedGoalsOnTarget", "isOnTarget", "isBlocked",
+                     "isOwnGoal", "isFromInsideBox", "isSavedOffLine", "shotType",
+                     "situation", "eventType", "goalCrossedY", "goalCrossedZ",
+                     "blockedX", "blockedY", "keeperId", "playerName", "minAdded", "period")
+
+
+def _fotmob_shot_type(s: dict) -> str:
+    """WhoScored event type for one FotMob shot. Blocked shots become BlockedShot (the
+    old map sent them to MissedShots, so the Match Centre never showed a block) and
+    FotMob's "Post" becomes ShotOnPost."""
+    et = str(s.get("eventType") or "")
+    if et == "Goal":
+        return "Goal"
+    if s.get("isBlocked"):          # cleared off the goal line: on target, as FotMob counts it
+        return "SavedShot" if s.get("isSavedOffLine") else "BlockedShot"
+    if et in ("Post", "ShotOnPost"):
+        return "ShotOnPost"
+    if et in ("AttemptSaved", "SavedShot") or s.get("isOnTarget"):
+        return "SavedShot"
+    return "MissedShots"
+
+
 def _parse_fotmob_shots(fm_data: dict, home_id: int, away_id: int) -> list[dict]:
     """
     Convert FotMob shotmap shots into WhoScored-compatible event dicts.
@@ -831,65 +893,61 @@ def _parse_fotmob_shots(fm_data: dict, home_id: int, away_id: int) -> list[dict]
     events = []
     for s in shots_raw:
         tid = s.get("teamId")
-        # FotMob x/y already come per-shooting-team, attacking perspective (target
-        # goal always toward x=100), exactly like WhoScored's own event x/y — see
-        # build_match_details.py's shots.append() and xg_core/features.py's fixed
-        # x_sb=120 target: NEITHER flips by side. A now-removed `if tid == away_id:
-        # x = 100-x; y = 100-y` here used to re-mirror already-correct away-team
-        # coordinates back toward their OWN goal, so every away shot in a
-        # FotMob-only match (no WhoScored event stream) scored near the model's
-        # clip floor regardless of true quality -- confirmed on Valencia 0-5
-        # Barcelona (2026-09-06, id 5868049): the match's total model xG was 0.15
-        # for a 5-goal side because each real near-post finish (raw x up to 103.9,
-        # i.e. inside the six-yard box) was flipped to x<0 (behind the away team's
-        # OWN goal line) before scoring.
-        x = float(s.get("x", 50))
-        y = float(s.get("y", 50))
+        # No flip for the away side, plus a metres -> 0-100 rescale (fotmob_xy_to_ws).
+        # The old `if tid == away_id: x = 100-x; y = 100-y` re-mirrored already
+        # attacking-perspective away shots back toward their own goal, so in a
+        # FotMob-only match every away shot scored ~0.002 xG, and the missing rescale
+        # left home shots ~15 m off-centre. Seen on all 9 FotMob-only 2026-27 matches,
+        # e.g. Arsenal 2-1 Leeds (5795465): model 0.72 / 0.02 vs FotMob 2.33 / 0.62.
+        # XLALIGA dropped the same flip on 2026-09-13.
+        x, y = fotmob_xy_to_ws(s.get("x"), s.get("y"))
 
-        outcome_map = {
-            "Goal":          "Goal",
-            "SavedShot":     "SavedShot",
-            "AttemptSaved":  "SavedShot",
-            "Miss":          "MissedShots",
-            "BlockedShot":   "SavedShot",
-            "ShotOnPost":    "ShotOnPost",
-        }
-        ev_type = outcome_map.get(s.get("eventType", ""), "MissedShots")
+        ev_type = _fotmob_shot_type(s)
         is_goal = ev_type == "Goal"
 
-        quals = []
-        if s.get("isBlocked"):                 # as WhoScored writes it: see shot_rules.py
-            quals.append({"type": {"displayName": "Blocked"}})
-            if s.get("isSavedOffLine"):
-                quals.append({"type": {"displayName": "SavedOffline"}})
-        if s.get("isBigChance"):
-            quals.append({"type": {"displayName": "BigChance"}})
-        bp = s.get("situation", "")
-        if "Penalty" in bp:
-            quals.append({"type": {"displayName": "Penalty"}})
-        foot = s.get("shotType", "")
-        if foot:
-            quals.append({"type": {"displayName": "RightFoot" if "right" in foot.lower() else "LeftFoot"}})
+        quals = fotmob_shot_qualifiers(s)
+        if s.get("isOwnGoal"):
+            quals.append({"type": {"displayName": "OwnGoal"}})
+        if s.get("goalCrossedY") is not None:
+            # Where it crossed the goal line, across the pitch: FotMob metres (0-68) ->
+            # WhoScored's 0-100 GoalMouthY (posts at ~45.2 / 54.8). Feeds the Match
+            # Centre's "where in the goal" map. GoalMouthZ is left out: FotMob's height
+            # unit isn't confirmed against WhoScored's.
+            quals.append({"type": {"displayName": "GoalMouthY"},
+                          "value": str(round(float(s["goalCrossedY"]) * 100.0 / FOTMOB_PITCH_Y, 1))})
 
+        # WhoScored's "minute" already includes stoppage time (90+3 -> 93); match that.
+        minute = (s.get("min", 0) or 0) + (s.get("minAdded") or 0)
+        period = str(s.get("period") or "")
+        half2 = period.startswith("Second") or (not period and (s.get("min", 0) or 0) > 45)
+        # WhoScored's period numbers: extra time is 3 / 4 and a penalty shoot-out 5, so a
+        # FotMob-only knockout match keeps its extra-time goals and leaves the shoot-out out.
+        _pl = period.lower()
+        period_value = (5 if "shoot" in _pl or "penalt" in _pl else
+                        (3 if "first" in _pl else 4) if "extra" in _pl else 2 if half2 else 1)
         events.append({
             "id":           float(s.get("id", 0)),
             "eventId":      s.get("id", 0),
-            "minute":       s.get("min", 0),
+            "minute":       minute,
             "second":       0,
             "teamId":       tid,
             "x":            x,
             "y":            y,
-            "expandedMinute": s.get("min", 0),
-            "period":       {"displayName": "FirstHalf" if s.get("min", 0) <= 45 else "SecondHalf",
-                             "value": 1 if s.get("min", 0) <= 45 else 2},
+            "expandedMinute": minute,
+            "period":       {"displayName": period or ("SecondHalf" if half2 else "FirstHalf"),
+                             "value": period_value},
             "type":         {"displayName": ev_type, "value": 16 if is_goal else 13},
             "outcomeType":  {"displayName": "Successful" if is_goal else "Unsuccessful",
                              "value": 1 if is_goal else 0},
             "qualifiers":   quals,
             "satisfiedEventsTypes": [],
             "isTouch":      True,
+            "isOwnGoal":    bool(s.get("isOwnGoal")),
             "playerId":     s.get("playerId"),
             "_source":      "fotmob",
+            # FotMob's own per-shot numbers and flags, kept verbatim so nothing the
+            # fallback fetched is thrown away (comparison, xGOT, later re-derivation).
+            "_fotmob":      {k: s.get(k) for k in _FOTMOB_SHOT_KEEP if s.get(k) is not None},
         })
 
     return events
@@ -1461,6 +1519,12 @@ _FLOAT_STATS = {"xg"}
 # larger" rule must not be applied per side (maxing both sides would push the sum past
 # 100). Keep one source's coherent pair instead -- the one summing closest to 100.
 _PAIR_STATS = {"possession", "duels_won"}
+# FotMob measures these two directly (possession by time on the ball, duels from its own
+# feed), while the WhoScored line derives them from pass counts / events: FotMob's pair wins.
+_PREFER_FOTMOB = {"possession", "duels_won"}
+# Source name of the stat line counted from FotMob's shotmap in a match saved from FotMob alone
+# (never "whoscored": no WhoScored data went into it).
+FOTMOB_SHOTMAP_SOURCE = "fotmob_shotmap"
 
 
 def _merge_sources(by_source: "dict[str, dict]") -> dict:
@@ -1484,6 +1548,13 @@ def _merge_sources(by_source: "dict[str, dict]") -> dict:
         pairs = [d[k] for d in by_source.values() if isinstance(d.get(k), dict)]
         if not pairs:
             continue
+        if k in _PREFER_FOTMOB:
+            fm = [d[k] for n, d in by_source.items()
+                  if n.startswith("fotmob") and n != FOTMOB_SHOTMAP_SOURCE and isinstance(d.get(k), dict)
+                  and d[k].get("home") is not None and d[k].get("away") is not None]
+            if fm:
+                merged[k] = {"home": fm[0]["home"], "away": fm[0]["away"]}
+                continue
         if k in _PAIR_STATS:
             def _imbalance(p):
                 h, a = p.get("home"), p.get("away")
@@ -1499,6 +1570,12 @@ def _merge_sources(by_source: "dict[str, dict]") -> dict:
                     continue
                 v = max(vals)
                 merged.setdefault(k, {})[side] = round(v, 2) if k in _FLOAT_STATS else int(round(v))
+    # Pass accuracy from the merged counts, so the three numbers agree (the larger accuracy of
+    # two sources need not belong to the larger pass counts).
+    pt, pa = merged.get("passes_total") or {}, merged.get("passes_accurate") or {}
+    for side in ("home", "away"):
+        if pt.get(side) and pa.get(side) is not None:
+            merged.setdefault("passes_accuracy", {})[side] = int(round(100 * pa[side] / pt[side]))
     return merged
 
 
@@ -1613,6 +1690,11 @@ def build_match_json(fm_data: dict, ws_data: dict | None,
                 away_score = _ga
             log.info("WhoScored fulltime missing — derived score %d-%d from goal events",
                      home_score, away_score)
+        # WhoScored's fulltime is the 90-minute score: after extra time the result is the
+        # goals in the events (own goals for the other side, shoot-out kicks left out).
+        if has_extra_time(events):
+            home_score, away_score = goals_from_events(events, home_tid, away_tid)
+            log.info("Extra time: score %d-%d from the goal events", home_score, away_score)
         # Patch names into WhoScored data if FotMob was unavailable
         if fotmob_unavailable:
             ws_home["name"] = home_name
@@ -1664,7 +1746,7 @@ def build_match_json(fm_data: dict, ws_data: dict | None,
         ws_stats = _compute_ws_stats(events, home_tid, away_tid)
         ws_stats["big_chances_missed"] = {"home": _bc_missed(home_tid),
                                           "away": _bc_missed(away_tid)}
-        stats_by_source["whoscored"] = ws_stats
+        stats_by_source["whoscored" if (ws_data and ws_data.get("events")) else FOTMOB_SHOTMAP_SOURCE] = ws_stats
 
     match_stats = _merge_sources(stats_by_source)
 
@@ -1722,6 +1804,9 @@ def build_match_json(fm_data: dict, ws_data: dict | None,
         # build_match_details.py (team+player+minute; no shared shot id exists).
         "_fotmob_shots": (_fotmob_shot_xg_list(fm_data, home_id, away_id)
                           if not fotmob_unavailable else []),
+        # Marks FotMob-sourced shot events as already on the WhoScored 0-100 grid, so
+        # laliga/repair_fotmob_shots.py never converts this file a second time.
+        "_fotmob_coords": FOTMOB_COORDS_VERSION,
         # FotMob's numeric player id, kept for headshot lookups — see
         # _fotmob_player_ids() and build_players.py's photo matching.
         "_fotmob_player_ids": (_fotmob_player_ids(fm_data)

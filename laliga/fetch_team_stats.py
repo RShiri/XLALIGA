@@ -10,7 +10,8 @@ two requests and writes ``laliga/team_stats/DISTANCE_<season>.json``; ``build_da
 attaches it to the season so the dashboard's Team Lab can show an "Avg km per game" table.
 
 How the stat is located (FotMob has renamed things before, so nothing is hard-coded to one URL):
-  1. ``www.fotmob.com/api/data/leagues?id=87&season=2026/2027`` carries a ``stats`` block whose
+  1. the league's season payload (``/api/data/leagues?id=..``, read from the public league page
+     ``www.fotmob.com/leagues/<id>/fixtures`` since the API needs a signed header) — e.g. ``id=87&season=2026/2027`` carries a ``stats`` block whose
      team entries each point at a ``data.fotmob.com/stats/...json`` list — take the one whose
      name/header mentions "distance".
   2. Failing that, build candidate URLs from the season's stats tournament id
@@ -224,14 +225,13 @@ def fetch_distance(season: str, dump: bool = False) -> "dict | None":
     urls = [u for u in hits if "per_90" not in u]
     tids = _tournament_ids(league, season)
     names = [u.rsplit("/", 1)[-1][:-5] for u in urls if u.endswith(".json")] or list(_CANDIDATE_STATS)
-    # FotMob's own stats page reads these through its site API rather than the data.fotmob.com
-    # files; try that too for every stat name we know about.
+    # FotMob's site API (/api/data/leagueseasondeepstats) answers 401/403 without a signed x-mas
+    # header since 30 Nov 2026, so it isn't asked any more. The league payload above comes from the
+    # public league page (build_schedule._fetch_json -> fotmob_pages.py); the stat lists themselves
+    # are public files on data.fotmob.com ("phys_tdc_team" = total distance covered).
     for tid in tids:
-        for n in dict.fromkeys(names + ["phys_tdc_team"]):
-            urls.append(f"https://www.fotmob.com/api/data/leagueseasondeepstats?id={FOTMOB_LEAGUE_ID}"
-                        f"&season={tid}&type=teams&stat={n}")
         urls += [f"https://data.fotmob.com/stats/{FOTMOB_LEAGUE_ID}/season/{tid}/{s}.json"
-                 for s in _CANDIDATE_STATS]
+                 for s in ("phys_tdc_team",) + _CANDIDATE_STATS]
 
     for url in dict.fromkeys(urls):
         payload = _get(url)

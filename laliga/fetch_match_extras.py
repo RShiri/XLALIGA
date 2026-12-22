@@ -34,7 +34,7 @@ from build_schedule import _UA  # noqa: E402
 DETAILS_URL = "https://www.fotmob.com/api/data/matchDetails?matchId={id}"
 SCHED_DIR = PKG_DIR / "schedules"
 OUT_DIR = PKG_DIR / "team_stats"
-PAUSE_SECONDS = 0.5
+PAUSE_SECONDS = 1.0   # one public page per match: be polite
 TEAM_STATS = {
     "corners": "corners",
     "shots_inside_box": "shots_inside",
@@ -47,20 +47,20 @@ PLAYER_TOTALS = {"passes_into_final_third": "final_third", "line_breaking_passes
 
 
 def _get(url: str):
-    """Parsed JSON, or None. Asks for gzip only, so the optional brotli package isn't needed."""
-    headers = {"User-Agent": _UA, "Accept": "application/json", "Accept-Encoding": "gzip",
-               "Referer": "https://www.fotmob.com/"}
+    """The match payload, or None. FotMob's JSON API answers 401/403 without a signed x-mas header
+    (since 30 Nov 2026), so without FOTMOB_XMAS_TOKEN it isn't asked at all: the public match page
+    embeds the same payload in __NEXT_DATA__ (fotmob_pages.py), as the rest of the pipeline reads it."""
     if os.environ.get("FOTMOB_XMAS_TOKEN"):
-        headers["x-mas"] = os.environ["FOTMOB_XMAS_TOKEN"]
-    try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as r:
-            body = r.read()
-        if body[:2] == b"\x1f\x8b":
-            body = gzip.decompress(body)
-        return json.loads(body.decode("utf-8", "replace"))
-    except (OSError, ValueError) as exc:
-        print(f"  ! {url}: {exc}")
-    # 401 without a signed x-mas header: the match page embeds the same payload.
+        headers = {"User-Agent": _UA, "Accept": "application/json", "Accept-Encoding": "gzip",
+                   "Referer": "https://www.fotmob.com/", "x-mas": os.environ["FOTMOB_XMAS_TOKEN"]}
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as r:
+                body = r.read()
+            if body[:2] == b"\x1f\x8b":
+                body = gzip.decompress(body)
+            return json.loads(body.decode("utf-8", "replace"))
+        except (OSError, ValueError) as exc:
+            print(f"  ! {url}: {exc}")
     from fotmob_pages import fetch_via_page
     return fetch_via_page(url, verbose=False)
 

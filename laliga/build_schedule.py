@@ -237,8 +237,8 @@ def _match_from_json(m: dict) -> "dict | None":
         home_score, away_score = left.strip(), right.strip()
 
     finished = _is_finished(st, m)
-    cancelled = bool(st.get("cancelled"))
-    status = "F" if finished else ("L" if st.get("started") and not cancelled else "N")
+    cancelled = _is_cancelled(st)
+    status = "C" if cancelled else "F" if finished else ("L" if st.get("started") else "N")
     kickoff = _iso_from_any(st.get("utcTime") or m.get("utcTime") or m.get("time") or "")
     rec = _record(mid, matchday, kickoff, home_name, away_name,
                   home_id, away_id, status, home_score, away_score)
@@ -426,6 +426,16 @@ def _iso_from_any(raw: str) -> str:
         return ""
 
 
+def _is_cancelled(st: dict) -> bool:
+    """FotMob's status.cancelled (postponed, abandoned or cancelled), or a reason that says so.
+    Such a match is stored with status "C": never "not played yet" by mistake, never in the table."""
+    if st.get("cancelled") or st.get("abandoned"):
+        return True
+    reason = st.get("reason") if isinstance(st.get("reason"), dict) else {}
+    text = " ".join(str(reason.get(k) or "") for k in ("short", "shortKey", "long", "longKey")).lower()
+    return any(w in text for w in ("abandon", "cancel", "postpon"))
+
+
 def _record(mid: int, matchday, kickoff: str, home: str, away: str,
             home_id, away_id, status: str, hs, as_) -> dict:
     finished = status in ("F", "FT", "AET", "PEN", "FT_PEN")
@@ -442,6 +452,7 @@ def _record(mid: int, matchday, kickoff: str, home: str, away: str,
         "away_score": int(as_) if finished and as_ not in (None, "") else None,
         "status": status,
         "finished": finished,
+        **({"cancelled": True} if status == "C" else {}),
     }
 
 
@@ -503,7 +514,8 @@ def _from_json(body: str) -> "list[dict] | None":
                 left, _, right = score.partition("-")
                 hs, as_ = left.strip(), right.strip()
             home, away = m.get("home") or {}, m.get("away") or {}
-            status = "F" if _is_finished(st, m) else ("L" if st.get("started") else "N")
+            status = ("C" if _is_cancelled(st) else "F" if _is_finished(st, m)
+                      else ("L" if st.get("started") else "N"))
             out.append(_record(mid, matchday, _iso_from_any(st.get("utcTime", "")),
                                home.get("name") or home.get("longName") or "",
                                away.get("name") or away.get("longName") or "",
