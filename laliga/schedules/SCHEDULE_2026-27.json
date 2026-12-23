@@ -2,7 +2,7 @@
   "season": "2026-27",
   "competition": "LaLiga",
   "fotmob_league_id": "87",
-  "generated_utc": "2026-12-22T07:00:09.660678+00:00",
+  "generated_utc": "2026-12-23T13:48:03.526918+00:00",
   "matches": [
     {
       "fotmob_id": 5868011,
@@ -2567,20 +2567,6 @@
       "finished": false
     },
     {
-      "fotmob_id": 5868200,
-      "matchday": 19,
-      "date": "2027-01-09",
-      "kickoff_utc": "2027-01-09T17:30:00+00:00",
-      "home": "Valencia",
-      "away": "Málaga",
-      "home_id": "10267",
-      "away_id": "9864",
-      "home_score": null,
-      "away_score": null,
-      "status": "N",
-      "finished": false
-    },
-    {
       "fotmob_id": 5868198,
       "matchday": 19,
       "date": "2027-01-09",
@@ -2617,6 +2603,20 @@
       "away": "Real Betis",
       "home_id": "8558",
       "away_id": "8603",
+      "home_score": null,
+      "away_score": null,
+      "status": "N",
+      "finished": false
+    },
+    {
+      "fotmob_id": 5868200,
+      "matchday": 19,
+      "date": "2027-01-10",
+      "kickoff_utc": "2027-01-10T15:15:00+00:00",
+      "home": "Valencia",
+      "away": "Málaga",
+      "home_id": "10267",
+      "away_id": "9864",
       "home_score": null,
       "away_score": null,
       "status": "N",
