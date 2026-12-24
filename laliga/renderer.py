@@ -34,6 +34,7 @@ from matplotlib.patches import FancyBboxPatch
 from matplotlib.lines import Line2D
 from mplsoccer import Pitch, VerticalPitch
 
+from laliga import assist_rules
 from laliga.shot_rules import is_on_target
 from laliga.team_colors import get_team_colors
 
@@ -1034,7 +1035,6 @@ def _lineup_extras(match_data: dict):
     """Scan the event stream once for per-playerId goals, assists, and the
     minute each player was subbed on / off, plus the match's final minute."""
     goals: dict = {}
-    assists: dict = {}
     on_min: dict = {}
     off_min: dict = {}
     end_min = 90
@@ -1053,13 +1053,11 @@ def _lineup_extras(match_data: dict):
         quals = {q.get("type", {}).get("displayName", "") for q in e.get("qualifiers", [])}
         if t == "Goal" and "OwnGoal" not in quals:
             goals[pid] = goals.get(pid, 0) + 1
-        if "IntentionalGoalAssist" in quals:
-            assists[pid] = assists.get(pid, 0) + 1
         if t == "SubstitutionOn":
             on_min[pid] = m
         elif t == "SubstitutionOff":
             off_min[pid] = m
-    return goals, assists, on_min, off_min, end_min
+    return goals, assist_rules.assists(match_data), on_min, off_min, end_min
 
 
 def _short_player_name(p: dict) -> str:

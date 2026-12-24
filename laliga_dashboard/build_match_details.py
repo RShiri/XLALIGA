@@ -23,6 +23,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 sys.path.insert(0, ROOT)
 
+from laliga import assist_rules  # noqa: E402
 from laliga.shot_rules import is_blocked, is_keeper_save, is_on_target, final_score  # noqa: E402
 from xg_model import (SHOT_TYPES, shot_xg, match_xg_by_event, match_xgot_by_event,
                       player_full_name, ascii_name, is_shootout, player_xa_from_events)
@@ -135,7 +136,7 @@ def _team_color(name):
 
 def _match_extras(match_data):
     """Per-playerId goals, assists, cards and sub on/off minutes from events."""
-    goals, assists, yellow, red, on_min, off_min, sent_min = {}, {}, {}, {}, {}, {}, {}
+    goals, yellow, red, on_min, off_min, sent_min = {}, {}, {}, {}, {}, {}
     end_min = 90
     for e in match_data.get("events", []):
         if is_shootout(e):
@@ -150,8 +151,6 @@ def _match_extras(match_data):
         quals = {q.get("type", {}).get("displayName", "") for q in e.get("qualifiers", [])}
         if t == "Goal" and not (e.get("isOwnGoal") or "OwnGoal" in quals):
             goals[pid] = goals.get(pid, 0) + 1
-        if "IntentionalGoalAssist" in quals:
-            assists[pid] = assists.get(pid, 0) + 1
         if t == "Card":
             if "Red" in quals or "SecondYellow" in quals:
                 red[pid] = red.get(pid, 0) + 1
@@ -164,7 +163,7 @@ def _match_extras(match_data):
             on_min[pid] = m
         elif t == "SubstitutionOff":
             off_min[pid] = m
-    return dict(goals=goals, assists=assists, yellow=yellow, red=red,
+    return dict(goals=goals, assists=assist_rules.assists(match_data), yellow=yellow, red=red,
                 on_min=on_min, off_min=off_min, sent_min=sent_min, end_min=end_min)
 
 
@@ -380,6 +379,7 @@ def extract(match_data):
     hid, aid = home.get("teamId"), away.get("teamId")
     side_of = {hid: "home", aid: "away"}
     ex = _match_extras(match_data)
+    assist_passes = assist_rules.assist_passes(match_data)
     # per-player shot xG + expected assists (xA) for the line-up cards.
     # Score the match's shots once (v3 needs whole-match context), look up per shot.
     xa_map = player_xa_from_events(match_data)
@@ -505,8 +505,8 @@ def extract(match_data):
                     "team": side,
                     "min": minute,
                     "scorer": player_full_name(match_data, ev.get("playerId")),
-                    "assist": (player_full_name(match_data, ev.get("relatedPlayerId"))
-                               if ev.get("relatedPlayerId") else None),
+                    "assist": (player_full_name(match_data, assist_rules.assister(ev))
+                               if assist_rules.assister(ev) else None),
                     "pen": meta["penalty"],
                     "own": False,
                 })
@@ -529,7 +529,7 @@ def extract(match_data):
                 "recv": receiver.get(_i),
                 "ok": ok,
                 "key": "KeyPass" in quals,
-                "assist": "IntentionalGoalAssist" in quals,
+                "assist": id(ev) in assist_passes,
                 "cross": "Cross" in quals,
                 "through": "Throughball" in quals,
                 "prog": prog,
