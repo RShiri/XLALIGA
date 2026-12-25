@@ -14,8 +14,15 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [ROOT, os.path.join(ROOT, "laliga_dashboard"), os.path.join(ROOT, "laliga")]
 
-from laliga import assist_rules as A, renderer  # noqa: E402
+from laliga import assist_rules as A  # noqa: E402
 import build_match_details as BMD  # noqa: E402
+
+try:
+    from laliga import renderer  # noqa: E402
+except ModuleNotFoundError as e:       # GitHub's test run has no matplotlib: the match image is checked locally
+    if (e.name or "").split(".")[0] != "matplotlib":
+        raise
+    renderer = None
 
 HOME, AWAY = 1, 2
 KIMMICH, DIAZ, PAVLOVIC, KANE, OLISE, BROWN, GRUDA, MAKSIMOVIC = range(11, 19)
@@ -61,7 +68,8 @@ def test_bayern_leipzig_everywhere():
     want = {KIMMICH: 1, DIAZ: 1, KANE: 2, BROWN: 1, OLISE: 1, GRUDA: 1}
     assert A.assists(m) == want
     assert BMD._match_extras(m)["assists"] == want       # line-ups, player totals, CSV and SQLite
-    assert renderer._lineup_extras(m)[1] == want         # the match image
+    if renderer:
+        assert renderer._lineup_extras(m)[1] == want     # the match image
     d = BMD.extract(m)
     assert flagged(d) == sorted((g["min"], g["assist"]) for g in d["goals"])
     a = {p["name"]: p["a"] for s in d["lineups"].values() for v in s.values() if isinstance(v, list) for p in v}
@@ -109,7 +117,9 @@ def test_every_match_player_assists_equal_the_assisted_goals():
         ex = BMD._match_extras(m)
         goals = collections.Counter(A.assister(e) for e in m.get("events") or [])
         goals.pop(None, None)
-        assert ex["assists"] == goals == renderer._lineup_extras(m)[1], f
+        assert ex["assists"] == goals, f
+        if renderer:
+            assert renderer._lineup_extras(m)[1] == goals, f
         played = {p["playerId"] for s in ("home", "away") for p in m[s]["players"]
                   if p.get("isFirstEleven") or p["playerId"] in ex["on_min"]}
         assert set(goals) <= played, f                    # so no assist is lost in the player totals
